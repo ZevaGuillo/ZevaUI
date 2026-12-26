@@ -15,8 +15,8 @@ alternatives, the linked document is always the source of truth.
 ADRs 0001–0011 and 0021 are accepted and implemented. ADR-0022 is accepted and
 its implementation is in flight: this record and its attribution landed first,
 and the token and component changes it decides land in the slices that follow.
-ADR-0018 is accepted with its V0 implemented, and ADR-0020 is accepted and implemented. ADR-0017 is accepted and its implementation is in
-progress. ADRs 0012–0016 and 0019 are **proposals**: each was analyzed against
+ADR-0018 is accepted with its V0 implemented, and ADR-0020 is accepted and implemented. ADR-0017 is accepted and implemented,
+except for its optional registry submission and deploy. ADRs 0012–0016 and 0019 are **proposals**: each was analyzed against
 the real codebase (read-only) and recorded, but none is scheduled —
 implementing one requires its own acceptance.
 
@@ -87,7 +87,7 @@ Proposes scanning consumer files for `var(--zui-*)` references and cross-checkin
 Proposes a conformance suite for what the *consumer* does wrong — stylesheet import order, external CSS targeting `.zui-*` class selectors (the one bypass left once `className`/`style` are typed `never`), hardcoded literals in design-system zones — delivered as an opt-in input on the existing reusable workflow so the default run stays byte-identical and the `v1` tag contract holds. Draws the key false-positive line explicitly: overriding `--zui-*` custom properties is the *official* theming mechanism, so rules match class selectors, never variable declarations. Each rule ships with a broken fixture and a teeth test.
 
 ### ADR-0017 — Theme editor as a consumer app
-**File**: [`0017-theme-editor-como-consumidor.md`](./0017-theme-editor-como-consumidor.md) · **Status**: Accepted (in progress)
+**File**: [`0017-theme-editor-como-consumidor.md`](./0017-theme-editor-como-consumidor.md) · **Status**: Accepted
 Proposes a pure client-side SPA where color pickers feed a live preview of all six components and `validateTheme` rejects in real time showing the exact failing pair and ratio — an artifact the constitution already names (O6, RF-17). The load-bearing part is the hard line against scope creep: zero persistence, zero tenant concept, zero auth, JSON/clipboard export as the ceiling, because multi-tenant administration belongs to consuming applications and that boundary is not renegotiated for a demo's convenience.
 
 ### ADR-0018 — The visual diff as a PR artifact (proposal)

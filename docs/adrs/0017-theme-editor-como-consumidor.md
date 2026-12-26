@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Aceptada — implementación en curso |
+| Estado | Aceptada — implementada, sin registro ni deploy |
 | Fecha | 2026-08-26 |
 | Autor | Guillermo Zevallos |
 | Decisores | Guillermo Zevallos |
@@ -24,6 +24,11 @@
 >   heredan sus variables. El editor los monta dentro del preview con
 >   `UNSAFE_PortalProvider` de React Aria, así que la inyección sobre un wrapper
 >   también sirve para ellos.
+>
+> El job `audit-theme-editor` de `ci.yml` genera el reporte de uso (P4) como
+> artefacto. Quedan pendientes las dos partes opcionales: enviarlo al registro y
+> desplegar la app. Antes de enviarlo hay que resolver la versión, que hoy sale
+> como `workspace:*` porque el workflow no instala dependencias.
 
 ## Contexto: qué problema busca resolver
 
