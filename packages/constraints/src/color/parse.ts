@@ -44,7 +44,11 @@ function expandShortHex(digits: string): string {
 // Hex is gamma-encoded sRGB, so it is decoded to linear light. The input is in
 // range by construction, so no clamping is needed here.
 function decodeHexChannel(byteHex: string): number {
-  const v = Number.parseInt(byteHex, 16) / 255;
+  return decodeByte(Number.parseInt(byteHex, 16));
+}
+
+function decodeByte(byte: number): number {
+  const v = byte / 255;
   return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
 }
 
@@ -77,6 +81,16 @@ export function oklchToUnclampedLinearSrgb({ l: L, c, h }: Oklch): LinearRgb {
   const bb = -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s;
 
   return { r, g, b: bb };
+}
+
+/** The color a screen shows: each channel rounded to one of 256 sRGB steps. */
+export function roundTo8Bit({ r, g, b }: LinearRgb): LinearRgb {
+  return { r: roundChannel(r), g: roundChannel(g), b: roundChannel(b) };
+}
+
+function roundChannel(v: number): number {
+  const encoded = v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055;
+  return decodeByte(Math.round(encoded * 255));
 }
 
 function clamp01(v: number): number {
