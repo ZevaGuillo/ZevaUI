@@ -15,9 +15,11 @@ alternatives, the linked document is always the source of truth.
 ADRs 0001–0011 and 0021 are accepted and implemented. ADR-0022 is accepted and
 its implementation is in flight: this record and its attribution landed first,
 and the token and component changes it decides land in the slices that follow.
-ADRs 0012–0020 are
-**proposals**: each was analyzed against the real codebase (read-only) and
-recorded, but none is scheduled — implementing one requires its own acceptance.
+ADR-0018 is accepted with its V0 implemented, and ADR-0020 is accepted with P1
+(`list_components`, `get_component`) implemented and `propose_theme` in
+progress. ADRs 0012–0017 and 0019 are **proposals**: each was analyzed against
+the real codebase (read-only) and recorded, but none is scheduled —
+implementing one requires its own acceptance.
 
 ---
 
@@ -30,7 +32,7 @@ Fixes the foundational stack: PandaCSS as an internal, build-time-only style eng
 Establishes a pnpm + Turborepo monorepo with a hard boundary: everything under `packages/` is publishable, everything under `apps/` is executable and never published. Biome replaces ESLint + Prettier as the single lint/format tool — accessibility deliberately does not depend on lint plugins but on React Aria plus the axe-core CI gate — and Changesets versions each package independently. The dashboard dogfoods the published packages as workspace dependencies so breakage surfaces in-house before release, and `audit-ds-usage.yml` is defined as a reusable workflow any consumer adopts with one `uses:` line.
 
 ### ADR-0003 — Tokens MCP server and theme validation
-**File**: [`0003-servidor-mcp-de-tokens-y-validacion.md`](./0003-servidor-mcp-de-tokens-y-validacion.md) · **Status**: Accepted (partially superseded by ADR-0020 when implemented)
+**File**: [`0003-servidor-mcp-de-tokens-y-validacion.md`](./0003-servidor-mcp-de-tokens-y-validacion.md) · **Status**: Accepted (D1's `list_components`/`get_component` deferral superseded by ADR-0020 P1)
 Implements only 1 of the 6 MCP tools ADR-0001 announced — `validate_theme` — because `list_components`/`get_component` needed a `components.manifest.json` that did not yet exist, and publishing empty stubs would make an agent trust an advertised capability that returns nothing; three other tools are subsumed by exposing the three themes as read-only MCP resources. The theme id is a closed `z.enum` (a typo like `"hight-contrast"` would otherwise silently validate against the wrong contrast tier and pass), and the measured cost of MCP SDK v1 (64 transitive packages including an unused HTTP stack) is recorded as the explicit trigger to migrate to v2.
 
 ### ADR-0004 — Storybook and the blocking accessibility gate
@@ -97,9 +99,9 @@ Proposes uploading the failing visual-diff PNGs as a CI artifact and posting a s
 **File**: [`0019-metricas-de-adopcion-en-el-tiempo.md`](./0019-metricas-de-adopcion-en-el-tiempo.md) · **Status**: Proposed
 Proposes computing time-to-upgrade, share of consumers on latest, and deprecation debt over time from the append-only submission history that already exists but no query exploits. The central verified gap was that release dates existed nowhere — changeset changelogs carry no dates, `git log` is blocked by the no-git-tag-read gate and Vercel's shallow clone — so dates are stamped forward and were backfilled for 0.1.0/0.2.0 (landed 2026-08-26: dated changelog headings parsed into the release log). Only `dsVersionSource: installed` counts toward time-to-upgrade, since a declared range does not prove adoption.
 
-### ADR-0020 — MCP revisited: the deferral condition was met, plus `propose_theme` (proposal)
-**File**: [`0020-mcp-revisitado-y-propose-theme.md`](./0020-mcp-revisitado-y-propose-theme.md) · **Status**: Proposed
-Notes that ADR-0003's exact deferral condition — "`components.manifest.json` does not exist yet" — has since been satisfied, and proposes unblocking exactly two tools (`list_components`, `get_component`) reading the manifest through a workspace subpath import so it cannot drift. Also proposes `propose_theme(brandColor)`: binary search over OKLCH lightness in topological order (backgrounds first, each foreground against its worst background), placed in `@zevaui/constraints` so it stays testable without the protocol; impossible colors are never silently hue-shifted — the closest pair is returned with explicit adjustments and warnings, and every proposed theme is self-validated by `validateTheme` before being returned.
+### ADR-0020 — MCP revisited: the deferral condition was met, plus `propose_theme`
+**File**: [`0020-mcp-revisitado-y-propose-theme.md`](./0020-mcp-revisitado-y-propose-theme.md) · **Status**: Accepted (P1 implemented; `propose_theme` in progress)
+Notes that ADR-0003's exact deferral condition — "`components.manifest.json` does not exist yet" — has since been satisfied, and unblocks exactly two tools (`list_components`, `get_component`) reading the manifest through a workspace subpath import so it cannot drift. Also proposes `propose_theme(brandColor)`: binary search over OKLCH lightness in topological order (backgrounds first, each foreground against its worst background), placed in `@zevaui/constraints` so it stays testable without the protocol; impossible colors are never silently hue-shifted — the closest pair is returned with explicit adjustments and warnings, and every proposed theme is self-validated by `validateTheme` before being returned.
 
 ### ADR-0021 — The dashboard redesign's library gaps: render less rather than fake it
 **File**: [`0021-dashboard-redesign-library-gaps.md`](./0021-dashboard-redesign-library-gaps.md) · **Status**: Accepted
