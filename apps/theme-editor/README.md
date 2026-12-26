@@ -13,8 +13,8 @@ pnpm --filter @zevaui/theme-editor dev
 ## What it shows
 
 - **Preview**: real `@zevaui/components`, themed by setting `--zui-*` variables
-  on one element. Overlays (`Dialog`, `Menu`, `Select`) are not in it yet: they
-  mount on `<body>`, outside that element.
+  on one element. `Dialog`, `Menu` and `Select` open inside that element too, through
+  React Aria's portal provider.
 - **Colors**: one field per token. An edit survives a change of brand color and
   belongs to the base theme it was made in.
 - **Contract failures**: each failing pair with its ratio, updated as you type.
@@ -26,6 +26,13 @@ pnpm --filter @zevaui/theme-editor dev
 - **Import**: reads that same shape, or the output of the MCP `propose_theme`
   tool. A failing theme loads, so it can be fixed here. An unreadable color or an
   unknown base theme is refused; missing colors are derived and named.
+
+## Updating React Aria
+
+`react-aria` is pinned to the exact version `react-aria-components` depends on.
+The portal provider works through a shared React context, so two copies would
+send overlays back to `<body>`. Move both together; the overlay tests fail
+otherwise.
 
 ## What it will never do
 

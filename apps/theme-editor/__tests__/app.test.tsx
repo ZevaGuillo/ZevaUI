@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { proposeTheme, validateTheme } from "@zevaui/constraints";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -285,5 +285,30 @@ describe("importing", () => {
     expect(screen.getByText(message)).toBeTruthy();
     expect(importField().getAttribute("aria-invalid")).toBe("true");
     expect(preview().style.cssText).toBe(before);
+  });
+});
+
+// An overlay mounted on <body> would show the editor's colors, not the theme's.
+describe("overlays in the preview", () => {
+  it.each([
+    ["dialog", "Delete", "dialog"],
+    ["menu", "More actions", "menu"],
+    ["select", /Plan/, "listbox"],
+  ])("opens the %s inside the themed element", async (_, trigger, role) => {
+    // jsdom has no CSS.escape, which the list box calls to find its options.
+    vi.stubGlobal("CSS", { escape: (value: string) => value });
+    render(<App />);
+    const themed = preview();
+    await userEvent.click(within(themed).getByRole("button", { name: trigger }));
+    expect(themed.contains(await screen.findByRole(role))).toBe(true);
+  });
+
+  it("closes the dialog from its footer", async () => {
+    render(<App />);
+    const user = userEvent.setup();
+    await user.click(within(preview()).getByRole("button", { name: "Delete" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.click(dialog.getByRole("button", { name: "Keep it" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 });
