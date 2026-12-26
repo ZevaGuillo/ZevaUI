@@ -1,0 +1,136 @@
+/* Layout only. Every color, radius and font comes from a --zui-* token. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--zui-color-bg-canvas);
+  color: var(--zui-color-text-default);
+  font-family: var(--zui-font-body-family);
+  font-size: var(--zui-font-body-size);
+  line-height: var(--zui-font-body-line-height);
+}
+
+h1,
+h2,
+p,
+ul {
+  margin: 0;
+}
+
+h1,
+h2 {
+  font-family: var(--zui-font-heading-family);
+  font-weight: var(--zui-font-heading-weight);
+}
+
+h1 {
+  font-size: var(--zui-font-size-2xl);
+}
+
+h2 {
+  font-size: var(--zui-font-size-base);
+}
+
+.editor {
+  display: grid;
+  grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr);
+  gap: var(--zui-space-8);
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: var(--zui-space-8);
+}
+
+.editor__header {
+  grid-column: 1 / -1;
+}
+
+.editor__header p {
+  color: var(--zui-color-text-secondary);
+}
+
+.editor__panel,
+.controls,
+.report,
+.preview,
+.preview__stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zui-space-4);
+}
+
+.editor__panel {
+  gap: var(--zui-space-8);
+}
+
+.controls__brand {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--zui-space-3);
+}
+
+.swatch {
+  position: relative;
+  width: var(--zui-space-10);
+  height: var(--zui-space-10);
+  margin-top: var(--zui-space-6);
+  border: 1px solid var(--zui-color-border-strong);
+  border-radius: var(--zui-radius-input);
+}
+
+.swatch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.swatch:focus-within {
+  outline: 2px solid var(--zui-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.report ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zui-space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.report li {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.preview {
+  align-self: start;
+  padding: var(--zui-space-8);
+  border: 1px solid var(--zui-color-border-default);
+  border-radius: var(--zui-radius-card);
+  background: var(--zui-color-bg-canvas);
+  color: var(--zui-color-text-default);
+}
+
+.preview__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--zui-space-2);
+}
+
+.preview__muted {
+  color: var(--zui-color-text-muted);
+}
+
+@media (max-width: 48rem) {
+  .editor {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--zui-space-4);
+  }
+}
