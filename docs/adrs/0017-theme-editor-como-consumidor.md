@@ -21,8 +21,9 @@
 >   `violations` ya trae el par y el ratio. La edición manual necesitó otros dos,
 >   `uncoveredPairWarnings` y `toHex`.
 > - Los overlays se montan en `<body>`, fuera del contenedor del preview, y no
->   heredan sus variables. La inyección sobre un wrapper sirve para el resto de
->   los componentes; para ellos hace falta otra solución.
+>   heredan sus variables. El editor los monta dentro del preview con
+>   `UNSAFE_PortalProvider` de React Aria, así que la inyección sobre un wrapper
+>   también sirve para ellos.
 
 ## Contexto: qué problema busca resolver
 

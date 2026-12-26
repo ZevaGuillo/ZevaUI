@@ -17,7 +17,7 @@ Source of truth for the design: `docs/adrs/0017-theme-editor-como-consumidor.md`
 - [x] T1 — S1, S2, S3 — app, brand color to theme, preview, report — inline — commit `feat(theme-editor): derive and preview a theme from a brand color`
 - [x] T2 — S4 — edit individual tokens, violations panel — inline — commit `feat(theme-editor): edit single colors with live contrast checks`
 - [x] T3 — S5 — import and export JSON — inline — commit `feat(theme-editor): import and export themes as JSON`
-- [ ] T4 — S3 — overlays inside the preview — inline
+- [x] T4 — S3 — overlays inside the preview — inline — commit `feat(theme-editor): open overlays inside the themed preview`
 - [ ] T5 — S6 — registry report and deploy (deploy needs the user's Vercel decision) — inline
 
 ## Log
@@ -29,3 +29,5 @@ Source of truth for the design: `docs/adrs/0017-theme-editor-como-consumidor.md`
 - **L5** T2 evidence: RED 12 in constraints and 6 in the app; GREEN 124 and 11. `toHex` matches what Chromium paints within one 8-bit step over 661 colors. axe finds nothing on the initial page.
 - **L6** (2026-12-26, user, verbatim): "si dale", to merging #136 and #137 and starting T3.
 - **L7** T3 evidence: RED 17, GREEN 28. In Chromium, a copied theme imports back to the same preview and the download holds the same JSON; axe finds nothing after an import or a refused one, and 375px has no overflow. Import also reads the output of `propose_theme`, which nests the theme, because the ADR asks for that loop.
+- **L8** (2026-12-26, user, verbatim): "si dale", to merging #138 and starting T4.
+- **L9** T4 evidence: RED 3 (overlay outside the themed element), GREEN 32. In Chromium, at 1280 and 375px with a dark theme, the dialog, menu and select show the theme's colors, sit next to their trigger, return focus on Escape and give axe nothing. `react-aria` is pinned to the version `react-aria-components` depends on, because the provider needs one shared context.
