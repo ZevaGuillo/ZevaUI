@@ -1,7 +1,7 @@
 import { contrastRatio } from "./color/contrast.js";
 import { relativeLuminance } from "./color/luminance.js";
 import { fitToSrgb, formatOklch, linearSrgbToOklch } from "./color/oklch.js";
-import { type Oklch, parseColor } from "./color/parse.js";
+import { type Oklch, parseColor, roundTo8Bit } from "./color/parse.js";
 import { contract, minContrastRatioFor } from "./contract.js";
 import { type ProposableThemeId, type Seed, themeSeeds } from "./theme-seeds.js";
 import { type Theme, type ValidationResult, validateTheme } from "./validate-theme.js";
@@ -125,7 +125,8 @@ function floorsByForeground(id: ProposableThemeId): Map<string, Floor[]> {
 
 /**
  * Finds the lightness nearest to `start` that clears every floor. Candidates are
- * judged in their final spelling, so rounding cannot undo a pass.
+ * judged in their final spelling and as a screen shows them, so rounding cannot
+ * undo a pass.
  */
 function solveLightness(
   start: Oklch,
@@ -185,9 +186,17 @@ function uncoveredPairWarnings(
   });
 }
 
+/**
+ * The lower of the exact ratio and the one left after 8-bit rounding. A search
+ * that stops right on a floor would otherwise land under it on screen: a 4.5 link
+ * measured 4.49 in the browser.
+ */
 function ratio(a: string | undefined, b: string | undefined): number {
   const [first, second] = [parseColor(a ?? ""), parseColor(b ?? "")];
   // Below any real ratio, so an unreadable color can never count as clearing one.
   if (first === undefined || second === undefined) return 0;
-  return contrastRatio(relativeLuminance(first), relativeLuminance(second));
+  return Math.min(
+    contrastRatio(relativeLuminance(first), relativeLuminance(second)),
+    contrastRatio(relativeLuminance(roundTo8Bit(first)), relativeLuminance(roundTo8Bit(second))),
+  );
 }

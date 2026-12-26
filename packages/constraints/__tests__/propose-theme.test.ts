@@ -1,8 +1,10 @@
 import tokens, { themeIds, themeKeyOf } from "@zevaui/tokens";
 import { describe, expect, it } from "vitest";
+import { contrastRatio } from "../src/color/contrast.js";
+import { relativeLuminance } from "../src/color/luminance.js";
 import { linearSrgbToOklch } from "../src/color/oklch.js";
 import { type Oklch, parseColor } from "../src/color/parse.js";
-import { contract } from "../src/contract.js";
+import { contract, minContrastRatioFor } from "../src/contract.js";
 import { proposeTheme, validateTheme } from "../src/index.js";
 import { themeSeeds } from "../src/theme-seeds.js";
 
@@ -11,6 +13,19 @@ const oklch = (color: string): Oklch => {
   if (!parsed) throw new Error(`unparseable: ${color}`);
   return linearSrgbToOklch(parsed);
 };
+
+// The luminance of what a screen shows: each channel lands on one of 256 steps.
+// Written out here rather than imported, so it can disagree with the source.
+function renderedLuminance(color: string): number {
+  const parsed = parseColor(color);
+  if (!parsed) throw new Error(`unparseable: ${color}`);
+  const byte = (v: number) =>
+    Math.round((v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055) * 255);
+  const [r, g, b] = [parsed.r, parsed.g, parsed.b].map((v) =>
+    byte(v).toString(16).padStart(2, "0"),
+  );
+  return relativeLuminance(parseColor(`#${r}${g}${b}`) as NonNullable<typeof parsed>);
+}
 
 const YELLOW = "#ffff00";
 const BLUE = "#2563eb";
@@ -35,6 +50,26 @@ describe("proposeTheme / output contract", () => {
       expect(validation).toEqual(validateTheme(theme));
       return !validation.pass;
     });
+    expect(failing).toEqual([]);
+  });
+
+  it.each(themeIds)("still clears every floor once rendered in 8 bits, in %s", (id) => {
+    const tiers = [
+      { pairs: contract.contrastPairs, floor: minContrastRatioFor(id) },
+      { pairs: contract.nonTextContrastPairs, floor: contract.nonTextMinContrastRatio },
+    ];
+    const failing: string[] = [];
+    for (const brandColor of [...brands, "#7c3aed"]) {
+      const { colors } = proposeTheme({ id, brandColor }).theme;
+      for (const { pairs, floor } of tiers)
+        for (const { foreground, background } of pairs) {
+          const ratio = contrastRatio(
+            renderedLuminance(colors[foreground] as string),
+            renderedLuminance(colors[background] as string),
+          );
+          if (ratio < floor) failing.push(`${brandColor} ${foreground}/${background} ${ratio}`);
+        }
+    }
     expect(failing).toEqual([]);
   });
 
