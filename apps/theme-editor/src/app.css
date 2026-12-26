@@ -55,6 +55,7 @@ h2 {
 .editor__panel,
 .controls,
 .report,
+.tokens,
 .preview,
 .preview__stack {
   display: flex;
@@ -66,7 +67,7 @@ h2 {
   gap: var(--zui-space-8);
 }
 
-.controls__brand {
+.color-field {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--zui-space-3);
@@ -95,6 +96,19 @@ h2 {
   outline-offset: 2px;
 }
 
+.color-field__reset {
+  grid-column: 1 / -1;
+}
+
+.tokens summary {
+  cursor: pointer;
+  font-weight: var(--zui-font-weight-medium);
+}
+
+.tokens .color-field {
+  margin-top: var(--zui-space-4);
+}
+
 .report ul {
   display: flex;
   flex-direction: column;
@@ -110,6 +124,8 @@ h2 {
 }
 
 .preview {
+  position: sticky;
+  top: var(--zui-space-4);
   align-self: start;
   padding: var(--zui-space-8);
   border: 1px solid var(--zui-color-border-default);
@@ -132,5 +148,9 @@ h2 {
   .editor {
     grid-template-columns: minmax(0, 1fr);
     padding: var(--zui-space-4);
+  }
+
+  .preview {
+    position: static;
   }
 }
