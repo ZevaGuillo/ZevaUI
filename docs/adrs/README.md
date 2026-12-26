@@ -15,9 +15,7 @@ alternatives, the linked document is always the source of truth.
 ADRs 0001–0011 and 0021 are accepted and implemented. ADR-0022 is accepted and
 its implementation is in flight: this record and its attribution landed first,
 and the token and component changes it decides land in the slices that follow.
-ADR-0018 is accepted with its V0 implemented, and ADR-0020 is accepted with P1–P4
-implemented (`list_components`, `get_component` and `proposeTheme()`); its
-`propose_theme` MCP tool is still to come. ADRs 0012–0017 and 0019 are **proposals**: each was analyzed against
+ADR-0018 is accepted with its V0 implemented, and ADR-0020 is accepted and implemented. ADRs 0012–0017 and 0019 are **proposals**: each was analyzed against
 the real codebase (read-only) and recorded, but none is scheduled —
 implementing one requires its own acceptance.
 
@@ -100,7 +98,7 @@ Proposes uploading the failing visual-diff PNGs as a CI artifact and posting a s
 Proposes computing time-to-upgrade, share of consumers on latest, and deprecation debt over time from the append-only submission history that already exists but no query exploits. The central verified gap was that release dates existed nowhere — changeset changelogs carry no dates, `git log` is blocked by the no-git-tag-read gate and Vercel's shallow clone — so dates are stamped forward and were backfilled for 0.1.0/0.2.0 (landed 2026-08-26: dated changelog headings parsed into the release log). Only `dsVersionSource: installed` counts toward time-to-upgrade, since a declared range does not prove adoption.
 
 ### ADR-0020 — MCP revisited: the deferral condition was met, plus `propose_theme`
-**File**: [`0020-mcp-revisitado-y-propose-theme.md`](./0020-mcp-revisitado-y-propose-theme.md) · **Status**: Accepted (P1–P4 implemented; the `propose_theme` tool is pending)
+**File**: [`0020-mcp-revisitado-y-propose-theme.md`](./0020-mcp-revisitado-y-propose-theme.md) · **Status**: Accepted
 Notes that ADR-0003's exact deferral condition — "`components.manifest.json` does not exist yet" — has since been satisfied, and unblocks exactly two tools (`list_components`, `get_component`) reading the manifest through a workspace subpath import so it cannot drift. Also proposes `propose_theme(brandColor)`: binary search over OKLCH lightness in topological order (backgrounds first, each foreground against its worst background), placed in `@zevaui/constraints` so it stays testable without the protocol; impossible colors are never silently hue-shifted — the closest pair is returned with explicit adjustments and warnings, and every proposed theme is self-validated by `validateTheme` before being returned.
 
 ### ADR-0021 — The dashboard redesign's library gaps: render less rather than fake it

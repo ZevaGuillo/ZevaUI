@@ -1,7 +1,7 @@
 # @zevaui/mcp
 
 An MCP server that exposes Zevaui's resolved theme tokens, its component
-metadata and its contrast validator to agents, over stdio.
+metadata, its contrast validator and a theme generator to agents, over stdio.
 
 ## Quick path
 
@@ -25,7 +25,7 @@ metadata and its contrast validator to agents, over stdio.
    `serverInfo.name: "@zevaui/mcp"`. It writes nothing to stderr on a clean
    run.
 3. From the connected client, read a theme via `resources/read` or call
-   `validate_theme`, `list_components` or `get_component`.
+   `validate_theme`, `propose_theme`, `list_components` or `get_component`.
 
 ## Resources: the three resolved themes
 
@@ -77,6 +77,40 @@ enum in the tool's input schema, an unknown theme id is rejected at the
 protocol level (a schema validation error) — it never silently falls back to
 a default threshold.
 
+## Tool: `propose_theme`
+
+Derives every color token of a theme from one brand color, and validates the
+result before returning it.
+
+```ts
+{
+  theme: "light" | "dark" | "high-contrast", // closed enum
+  brandColor: string,                        // hex or oklch(L C H)
+  strict?: boolean                           // error instead of warnings
+}
+```
+
+It returns:
+
+```ts
+{
+  theme: { id: string, colors: Record<string, string> },
+  validation: { pass: boolean, violations: [...] }, // as in validate_theme
+  adjustments: Array<{ token: string, from: string, to: string, reason: string }>,
+  warnings: string[],
+}
+```
+
+The brand color reaches the accent exactly as given. `adjustments` lists the
+tokens that had to move to clear a contrast floor.
+
+**Read `warnings` even when `validation.pass` is `true`.** They report pairs the
+contract does not cover, such as button text on the accent: a pure yellow brand
+passes validation and still makes an unreadable button. With `strict: true` the
+call returns an error instead. A color it cannot read is always an error.
+
+The algorithm is `proposeTheme()` in `@zevaui/constraints`.
+
 ## Tools: `list_components` and `get_component`
 
 Both read the manifest `@zevaui/components` generates at build time, from the
@@ -111,6 +145,7 @@ also installs it and its React peers. No React code is loaded at runtime.
 ## Scope: 3 of the 6 tools named in ADR-0001 D8
 
 `validate_theme`, `list_components` and `get_component` are implemented.
+`propose_theme` is an addition ADR-0001 did not name (see ADR-0020).
 `search_tokens`, `get_token` and `list_themes` are not, because the three static
 resources above already cover them (a resource list already answers "what
 themes/tokens exist"). See
@@ -133,6 +168,7 @@ declared as a pair (e.g. focus rings) remains outside its coverage; see
       is rejected outright if it isn't `light`, `dark`, or `high-contrast`.
 - [ ] You are not treating `get_component` as a full props reference; it
       describes variants, slots, classes and tokens.
+- [ ] You read `propose_theme`'s `warnings`, not only `validation.pass`.
 - [ ] You are not treating a `validate_theme` pass as covering contrast pairs
       the contract does not declare (e.g. focus rings).
 

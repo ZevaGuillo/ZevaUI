@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { ViolationRule } from "@zevaui/constraints";
+import { proposeTheme, type ViolationRule } from "@zevaui/constraints";
 import { z } from "zod";
 import {
   componentNames,
@@ -42,11 +42,27 @@ const validateThemeOutputSchema = {
   violations: z.array(z.object(violationSchema)),
 };
 
+const proposeThemeInputSchema = {
+  theme: z.enum(themeIds),
+  brandColor: z.string(),
+  strict: z.boolean().optional(),
+};
+
+const proposeThemeOutputSchema = {
+  theme: z.object({ id: z.string(), colors: z.record(z.string(), z.string()) }),
+  validation: z.object(validateThemeOutputSchema),
+  adjustments: z.array(
+    z.object({ token: z.string(), from: z.string(), to: z.string(), reason: z.string() }),
+  ),
+  warnings: z.array(z.string()),
+};
+
 export function createServer(): McpServer {
   const server = new McpServer({ name: "@zevaui/mcp", version });
 
   registerTokenResources(server);
   registerValidateThemeTool(server);
+  registerProposeThemeTool(server);
   registerComponentTools(server);
 
   return server;
@@ -94,6 +110,31 @@ function registerValidateThemeTool(server: McpServer): void {
     },
     (input: { theme: ThemeId; colors?: Record<string, string> }) => {
       const result = validateThemeRequest(input);
+      return {
+        content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
+        structuredContent: result,
+      };
+    },
+  );
+}
+
+function registerProposeThemeTool(server: McpServer): void {
+  server.registerTool(
+    "propose_theme",
+    {
+      title: "Propose theme",
+      description:
+        "Derives every color token of a theme from one brand color and validates the result. " +
+        "`brandColor` is hex or `oklch(L C H)` and reaches the accent exactly as given. " +
+        "`adjustments` lists the tokens moved to clear a contrast floor. Always read `warnings`, " +
+        "even when `validation.pass` is true: they report pairs the contract does not cover, " +
+        "such as button text on the accent. Set `strict` to get an error instead of warnings.",
+      inputSchema: proposeThemeInputSchema,
+      outputSchema: proposeThemeOutputSchema,
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    ({ theme, brandColor, strict }: { theme: ThemeId; brandColor: string; strict?: boolean }) => {
+      const result = proposeTheme({ id: theme, brandColor, strict });
       return {
         content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
         structuredContent: result,
