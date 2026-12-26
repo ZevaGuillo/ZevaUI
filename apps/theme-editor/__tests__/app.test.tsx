@@ -1,10 +1,14 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { proposeTheme } from "@zevaui/constraints";
-import { afterEach, describe, expect, it } from "vitest";
+import { proposeTheme, validateTheme } from "@zevaui/constraints";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App, INITIAL_BRAND } from "../src/App.js";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 const preview = () => screen.getByRole("region", { name: "Preview" });
 const brandField = () => screen.getByRole("textbox", { name: "Brand color" });
@@ -127,5 +131,159 @@ describe("editing single tokens", () => {
 
     await user.click(screen.getByRole("button", { name: "Reset color-border-subtle" }));
     expect((field as HTMLInputElement).value).toBe(colors["color-border-subtle"]);
+  });
+});
+
+describe("exporting", () => {
+  const copyButton = () => screen.getByRole("button", { name: "Copy JSON" });
+  const downloadButton = () => screen.getByRole("button", { name: "Download JSON" });
+
+  it("copies the theme in the shape validate_theme reads", async () => {
+    render(<App />);
+    const { user } = await editToken("Text", "color-text-default", "#112233");
+    await user.click(copyButton());
+
+    const { theme, colors, ...rest } = JSON.parse(await navigator.clipboard.readText());
+    const proposed = proposeTheme({ id: "light", brandColor: INITIAL_BRAND }).theme.colors;
+    expect({ theme, colors, rest }).toEqual({
+      theme: "light",
+      colors: { ...proposed, "color-text-default": "#112233" },
+      rest: {},
+    });
+    expect(validateTheme({ id: theme, colors }).pass).toBe(true);
+    expect(screen.getByText("Copied.")).toBeTruthy();
+  });
+
+  it("downloads the same JSON as a file named after the base theme", async () => {
+    const blobs: Blob[] = [];
+    vi.stubGlobal(
+      "URL",
+      Object.assign(URL, {
+        createObjectURL: (blob: Blob) => `blob:${blobs.push(blob)}`,
+        revokeObjectURL: () => {},
+      }),
+    );
+    const names: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      names.push(this.download);
+    });
+    render(<App />);
+    await userEvent.click(downloadButton());
+
+    expect(names).toEqual(["zevaui-theme-light.json"]);
+    expect(blobs[0]?.size).toBeGreaterThan(0);
+    expect(blobs[0]?.type).toBe("application/json");
+  });
+
+  it("is off while the theme fails the contract, and says why", async () => {
+    render(<App />);
+    expect(copyButton().hasAttribute("disabled")).toBe(false);
+    await editToken("Text", "color-text-default", "#cccccc");
+    expect(copyButton().hasAttribute("disabled")).toBe(true);
+    expect(downloadButton().hasAttribute("disabled")).toBe(true);
+    expect(screen.getByText(/Export is off/)).toBeTruthy();
+  });
+
+  it("points to the download when the browser refuses the clipboard", async () => {
+    render(<App />);
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("denied"));
+    await user.click(copyButton());
+    expect(await screen.findByText(/Could not copy/)).toBeTruthy();
+  });
+});
+
+describe("importing", () => {
+  const importField = () => screen.getByRole("textbox", { name: "Theme JSON" });
+  const dark = proposeTheme({ id: "dark", brandColor: "#7c3aed" });
+
+  async function importJson(value: unknown) {
+    const user = userEvent.setup();
+    await user.click(importField());
+    await user.paste(typeof value === "string" ? value : JSON.stringify(value));
+    await user.click(screen.getByRole("button", { name: "Import" }));
+    return user;
+  }
+
+  it.each([
+    ["the shape it exports", { theme: "dark", colors: dark.theme.colors }],
+    ["the output of propose_theme", dark],
+    ["a bare theme", dark.theme],
+  ])("loads %s", async (_, value) => {
+    render(<App />);
+    await importJson(value);
+    for (const [name, color] of Object.entries(dark.theme.colors)) {
+      expect({ name, value: token(name) }).toEqual({ name, value: color });
+    }
+    expect(preview().classList.contains("theme-dark")).toBe(true);
+    expect((brandField() as HTMLInputElement).value).toBe("#7c3aed");
+    expect(screen.getByText("Theme imported.")).toBeTruthy();
+  });
+
+  it("marks as edits only the colors that differ from the proposal", async () => {
+    render(<App />);
+    await importJson({
+      theme: "dark",
+      colors: { ...dark.theme.colors, "color-text-default": "#fefefe" },
+    });
+    expect(token("color-text-default")).toBe("#fefefe");
+    const resets = [...document.querySelectorAll('button[aria-label^="Reset "]')];
+    expect(resets.map((el) => el.getAttribute("aria-label"))).toEqual(["Reset color-text-default"]);
+  });
+
+  it("replaces earlier edits and half-typed text", async () => {
+    render(<App />);
+    await editToken("Text", "color-text-default", "#112233");
+    await typeBrand("nope");
+    const light = proposeTheme({ id: "light", brandColor: "#7c3aed" }).theme;
+    await importJson(light);
+    expect(token("color-text-default")).toBe(light.colors["color-text-default"]);
+    expect((brandField() as HTMLInputElement).value).toBe("#7c3aed");
+  });
+
+  it("loads a failing theme so it can be fixed here", async () => {
+    render(<App />);
+    await importJson({
+      theme: "dark",
+      colors: { ...dark.theme.colors, "color-text-default": "#111111" },
+    });
+    expect(report().getByText(/fails the contrast contract/)).toBeTruthy();
+  });
+
+  it("names the colors it had to derive and the ones it ignored", async () => {
+    render(<App />);
+    const { "color-text-muted": _, ...colors } = dark.theme.colors;
+    await importJson({ theme: "dark", colors: { ...colors, "color-made-up": "#000000" } });
+    expect(token("color-text-muted")).toBe(dark.theme.colors["color-text-muted"]);
+    expect(
+      screen.getByText(/Missing, derived from the brand color: color-text-muted/),
+    ).toBeTruthy();
+    expect(screen.getByText(/Not a ZevaUI color, ignored: color-made-up/)).toBeTruthy();
+  });
+
+  it.each([
+    ["text that is not JSON", "{nope", /not valid JSON/],
+    ["JSON without colors", { theme: "dark" }, /"colors"/],
+    ["a null", null, /"colors"/],
+    ["an unknown base theme", { theme: "toString", colors: {} }, /light, dark, high-contrast/],
+    [
+      "an unreadable color",
+      { theme: "dark", colors: { ...dark.theme.colors, "color-text-default": "red" } },
+      /^Not a hex or oklch\(L C H\) color: color-text-default\.$/,
+    ],
+    [
+      "a color that is not text",
+      { theme: "dark", colors: { ...dark.theme.colors, "color-text-default": 7 } },
+      /^Not a hex or oklch\(L C H\) color: color-text-default\.$/,
+    ],
+  ])("refuses %s and leaves the theme alone", async (_, value, message) => {
+    render(<App />);
+    const before = preview().style.cssText;
+    await importJson(value);
+    expect(screen.getByText(message)).toBeTruthy();
+    expect(importField().getAttribute("aria-invalid")).toBe("true");
+    expect(preview().style.cssText).toBe(before);
   });
 });

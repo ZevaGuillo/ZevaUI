@@ -56,6 +56,7 @@ h2 {
 .controls,
 .report,
 .tokens,
+.transfer,
 .preview,
 .preview__stack {
   display: flex;
@@ -107,6 +108,16 @@ h2 {
 
 .tokens .color-field {
   margin-top: var(--zui-space-4);
+}
+
+.transfer p {
+  overflow-wrap: anywhere;
+}
+
+.transfer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--zui-space-2);
 }
 
 .report ul {
