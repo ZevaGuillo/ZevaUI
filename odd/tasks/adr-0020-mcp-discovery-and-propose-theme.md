@@ -26,3 +26,4 @@ Source of truth for the design: `docs/adrs/0020-mcp-revisitado-y-propose-theme.m
 - **L2** Decision: ADR-0020 goes first; its deferral condition is already met and T1 is self-contained.
 - **L3** T1 evidence: RED 31 failing in `server.test.ts`; GREEN 56/56 in `packages/mcp`. Full `lint typecheck test build size` 32/32, `audit:gate` and tenant-name gate pass. The packed tarball, installed outside the monorepo, answered both tools with nothing on stderr (`node_modules` 100 MB, because of the components peers). Not run locally: the visual, a11y and size gates.
 - **L4** Next: T2.
+- **L5** (2026-12-25, user, verbatim): "sí, pushea y abre el PR, uno por parte". Chain strategy: `stacked-to-main`, one PR per task. Native review of T1 (tier medium): declined by the user for that candidate.
