@@ -53,6 +53,7 @@ describe("createServer / tools", () => {
     expect(tools.map((tool) => tool.name).sort()).toEqual([
       "get_component",
       "list_components",
+      "propose_theme",
       "validate_theme",
     ]);
   });
@@ -180,5 +181,62 @@ describe("createServer / get_component tool", () => {
     const text = (result.content as { text: string }[])[0]?.text ?? "";
     expect(text).toMatch(/validation error/i);
     expect(text).toContain("Button");
+  });
+});
+
+describe("createServer / propose_theme tool", () => {
+  type Proposal = {
+    theme: { id: string; colors: Record<string, string> };
+    validation: { pass: boolean };
+    adjustments: { token: string; from: string }[];
+    warnings: string[];
+  };
+
+  async function propose(args: Record<string, unknown>) {
+    const client = await connectedClient();
+    const result = await client.callTool({ name: "propose_theme", arguments: args });
+    const text = (result.content as { text: string }[])[0]?.text ?? "";
+    return { client, result, text, proposal: result.structuredContent as Proposal };
+  }
+
+  it.each(["light", "dark", "high-contrast"])(
+    "proposes a %s theme that validate_theme accepts as is",
+    async (theme) => {
+      const { client, text, proposal } = await propose({ theme, brandColor: "#7c3aed" });
+      expect(JSON.parse(text)).toEqual(proposal);
+      expect(proposal.theme.id).toBe(theme);
+      expect(proposal.theme.colors["color-accent-default"]).toBe("#7c3aed");
+
+      const validated = await client.callTool({
+        name: "validate_theme",
+        arguments: { theme, colors: proposal.theme.colors },
+      });
+      expect(validated.structuredContent).toEqual(proposal.validation);
+      expect(proposal.validation.pass).toBe(true);
+    },
+  );
+
+  it("carries the adjustments and warnings through to the client", async () => {
+    const { proposal } = await propose({ theme: "light", brandColor: "#ffff00" });
+    expect(proposal.adjustments).toContainEqual(
+      expect.objectContaining({ token: "color-text-link", from: "#ffff00" }),
+    );
+    expect(proposal.warnings).toContainEqual(expect.stringContaining("color-text-inverse"));
+  });
+
+  it("returns an error naming the problem under strict", async () => {
+    const { result, text } = await propose({
+      theme: "light",
+      brandColor: "#ffff00",
+      strict: true,
+    });
+    expect(result.isError).toBe(true);
+    expect(text).toContain("color-text-inverse");
+  });
+
+  it("returns an error for a color it cannot read", async () => {
+    const { result, text } = await propose({ theme: "light", brandColor: "red" });
+    expect(result.isError).toBe(true);
+    expect(text).toContain("brandColor");
   });
 });

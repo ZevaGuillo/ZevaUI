@@ -16,9 +16,9 @@ Source of truth for the design: `docs/adrs/0020-mcp-revisitado-y-propose-theme.m
 
 - [x] T1 — S1, S2 — `list_components` + `get_component`, README and ADR notes — inline — commit `feat(mcp): serve component metadata from the built manifest` — PR #129, merged as 0b0ac22
 - [x] T2 — S3, S4 — sRGB to OKLCH inverse and `oklch()` serialization in constraints — inline — PR #130, merged as 0290fac
-- [x] T3 — S3, S4, S5, S6 — `proposeTheme` in constraints — inline — commit `feat(constraints): propose a full theme from one brand color`
-- [ ] T4 — S3, S6 — MCP tool `propose_theme` — inline
-- [ ] T5 — close the ADR-0003 relationship and mark ADR-0020 accepted and implemented — inline
+- [x] T3 — S3, S4, S5, S6 — `proposeTheme` in constraints — inline — PR #132, merged as ed41d54
+- [x] T4 — S3, S6 — MCP tool `propose_theme` — inline — commit `feat(mcp): propose a theme from a brand color`
+- [x] T5 — close the ADR-0003 relationship and mark ADR-0020 accepted and implemented — inline — same commit as T4, which it documents
 
 ## Log
 
@@ -30,4 +30,4 @@ Source of truth for the design: `docs/adrs/0020-mcp-revisitado-y-propose-theme.m
 - **L6** T2 evidence: 80/80 in `packages/constraints`; CI green. Five decimals because four moved 404 of 636,056 colors. Native review declined by the user for that candidate.
 - **L7** T3 evidence: RED on the missing module and the export list; GREEN 110/110. Ad hoc sweep of 1,536 brand and theme combinations: 0 validation failures, at most 0.007 degrees of hue shift, at most 0.0003 over the floor. Five deliberate breakages were each caught. 921 of the 1,536 carry a warning about an uncovered pair.
 - **L8** Finding, not acted on: `calendar.recipe.ts` says the contract validates `text-inverse` on `accent-default`. It does not; the declared pair is `text-inverse` on `bg-inverse`.
-- **L9** Next: T4.
+- **L9** T4 evidence: RED 7 failing in `server.test.ts`; GREEN 62/62 in `packages/mcp`. ADR-0020 has no tasks left.

@@ -9,7 +9,7 @@ A governed design system that guarantees no change breaks existing consumers.
 | `@zevaui/tokens` | yes | Design tokens (Style Dictionary → CSS vars + types + manifest) |
 | `@zevaui/components` | yes | React components (React Aria + PandaCSS) |
 | `@zevaui/constraints` | yes | Theme validation contract |
-| `@zevaui/mcp` | yes | MCP server (theme token resources, `validate_theme`, `list_components` and `get_component` tools) |
+| `@zevaui/mcp` | yes | MCP server (theme token resources, `validate_theme`, `propose_theme`, `list_components` and `get_component` tools) |
 | `@zevaui/audit` | no (private) | Usage reporter for the reusable audit workflow |
 | `@zevaui/config` | no (private) | Shared internal presets |
 | `@zevaui/dashboard` | no (app) | Registry + adoption panel (Next.js) |

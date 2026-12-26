@@ -2,23 +2,23 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Aceptada — **P1–P4 implementadas**; falta la tool `propose_theme` del MCP |
-| Fecha | 2026-08-26 (P1 implementada el 2026-12-25) |
+| Estado | Aceptada e implementada |
+| Fecha | 2026-08-26 (implementada el 2026-12-25) |
 | Autor | Guillermo Zevallos |
 | Decisores | Guillermo Zevallos |
 | Relacionado | `ADR-0003` (D1 aplazamiento, D2 SDK, D3 resources, D7 shadcn); `ADR-0001` D8 (manifest); `ADR-0017` (theme editor, consumidor de `propose_theme`); `packages/mcp`, `packages/constraints`, `packages/components` |
 
 > Este ADR registra una propuesta de evolución con su análisis de viabilidad.
-> Al implementarse, este documento reemplaza parcialmente a `ADR-0003` y debe
-> marcarse la relación en ambos.
+> Este documento reemplaza parcialmente a `ADR-0003`: solo el aplazamiento de
+> `list_components`/`get_component` (D1).
 >
 > **Nota 2026-12-25.** P1 está construida: `list_components` y `get_component`
 > leen el manifest de `@zevaui/components` vía dependencia workspace. El
 > contexto de abajo describe el estado previo.
 >
-> **Nota 2026-12-25 (P2–P4).** `proposeTheme()` existe en
-> `@zevaui/constraints`. Falta la tool del MCP. Tres precisiones frente al
-> esbozo:
+> **Nota 2026-12-25 (P2–P5).** `proposeTheme()` existe en
+> `@zevaui/constraints`, y el MCP la expone como `propose_theme` (P5). Tres
+> precisiones frente al esbozo:
 >
 > - Los tonos de danger, success y warning conservan su propio hue; solo los
 >   neutrales toman el de la marca. Un "danger" azul dejaría de significar
