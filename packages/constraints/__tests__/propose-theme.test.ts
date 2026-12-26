@@ -5,7 +5,7 @@ import { relativeLuminance } from "../src/color/luminance.js";
 import { linearSrgbToOklch } from "../src/color/oklch.js";
 import { type Oklch, parseColor } from "../src/color/parse.js";
 import { contract, minContrastRatioFor } from "../src/contract.js";
-import { proposeTheme, validateTheme } from "../src/index.js";
+import { proposeTheme, uncoveredPairWarnings, validateTheme } from "../src/index.js";
 import { themeSeeds } from "../src/theme-seeds.js";
 
 const oklch = (color: string): Oklch => {
@@ -136,6 +136,19 @@ describe("proposeTheme / warnings", () => {
   it.each(themeIds)("has nothing to warn about for the shipped %s accent", (id) => {
     const brandColor = tokens[themeKeyOf[id]]["color-accent-default"];
     expect(proposeTheme({ id, brandColor }).warnings).toEqual([]);
+  });
+
+  it("re-checks the same pairs once a theme has been edited by hand", () => {
+    const { theme } = proposeTheme({ id: "light", brandColor: BLUE });
+    const edit = (token: string, value: string) =>
+      uncoveredPairWarnings({ ...theme, colors: { ...theme.colors, [token]: value } });
+
+    expect(uncoveredPairWarnings(theme)).toEqual([]);
+    expect(edit("color-accent-default", YELLOW)).toEqual([
+      expect.stringContaining('"color-text-inverse" on "color-accent-default" is 1.07'),
+    ]);
+    // Not a color at all is validateTheme's finding, not a contrast of zero.
+    expect(edit("color-accent-default", "nope")).toEqual([]);
   });
 
   it("throws the warnings instead of returning them under strict", () => {
