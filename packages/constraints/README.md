@@ -29,6 +29,35 @@ broken theme fails CI instead of shipping.
    minimum contrast ratio. Otherwise `result.violations` lists each failure
    with both token names and the measured/required ratios.
 
+## Propose a theme from a brand color
+
+`proposeTheme` turns one color into every color token a theme needs:
+
+```ts
+import { proposeTheme } from "@zevaui/constraints";
+
+const { theme, validation, adjustments, warnings } = proposeTheme({
+  id: "light", // or "dark", "high-contrast"
+  brandColor: "#2563eb", // hex or oklch(L C H)
+});
+```
+
+- **`theme`** is what `validateTheme` accepts, and **`validation`** is its result.
+- **`adjustments`** lists each token that had to move to clear a floor, as
+  `{ token, from, to, reason }`.
+- **`warnings`** lists what `validateTheme` cannot see. **Read it even when
+  `validation.pass` is `true`.**
+
+The brand color reaches `color-accent-default` and `color-focus-ring` exactly as
+given. Neutrals take its hue; danger, success and warning keep their own. Hue is
+never changed to reach a ratio: lightness moves, and chroma drops only when sRGB
+cannot hold it.
+
+Components put inverse text on the accent, and the contract does not cover that
+pair. A pure yellow therefore passes validation and still makes an unreadable
+solid button, which is what `warnings` reports. Pass `strict: true` to throw
+instead. An unparseable color or an unknown theme id always throws.
+
 ## Breaking in 2.0.0: `color-bg-subtle` is now required
 
 `contrastPairs` gained `color-text-muted` × `color-bg-subtle`, so
