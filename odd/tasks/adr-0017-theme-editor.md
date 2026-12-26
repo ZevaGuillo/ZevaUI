@@ -16,7 +16,7 @@ Source of truth for the design: `docs/adrs/0017-theme-editor-como-consumidor.md`
 
 - [x] T1 — S1, S2, S3 — app, brand color to theme, preview, report — inline — commit `feat(theme-editor): derive and preview a theme from a brand color`
 - [x] T2 — S4 — edit individual tokens, violations panel — inline — commit `feat(theme-editor): edit single colors with live contrast checks`
-- [ ] T3 — S5 — import and export JSON — inline
+- [x] T3 — S5 — import and export JSON — inline — commit `feat(theme-editor): import and export themes as JSON`
 - [ ] T4 — S3 — overlays inside the preview — inline
 - [ ] T5 — S6 — registry report and deploy (deploy needs the user's Vercel decision) — inline
 
@@ -27,3 +27,5 @@ Source of truth for the design: `docs/adrs/0017-theme-editor-como-consumidor.md`
 - **L3** Found by axe in T1: `proposeTheme` stops exactly on the floor, and 8-bit rendering lands at 4.49. Fixed separately in `@zevaui/constraints`.
 - **L4** (2026-12-26, user, verbatim): "si dale", to merging #134 and #135 and starting T2.
 - **L5** T2 evidence: RED 12 in constraints and 6 in the app; GREEN 124 and 11. `toHex` matches what Chromium paints within one 8-bit step over 661 colors. axe finds nothing on the initial page.
+- **L6** (2026-12-26, user, verbatim): "si dale", to merging #136 and #137 and starting T3.
+- **L7** T3 evidence: RED 17, GREEN 28. In Chromium, a copied theme imports back to the same preview and the download holds the same JSON; axe finds nothing after an import or a refused one, and 375px has no overflow. Import also reads the output of `propose_theme`, which nests the theme, because the ADR asks for that loop.
