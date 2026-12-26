@@ -308,3 +308,18 @@ jobs:
       # would not find this ref in the base repository, and that limitation is
       # named in ADR-0009 rather than papered over here.
       ds-ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+  # ADR-0017 P4: the theme editor reports its usage like any other consumer.
+  # `audit-self` checks a fixture with a known answer; this one reports a real
+  # app, and nothing asserts its contents.
+  #
+  # The report stays an artifact of the run. Sending it to the registry takes
+  # `registry-url` plus `id-token: write` on this job, and a real version first:
+  # with no install here, `dsVersion` is the declared `workspace:*`.
+  audit-theme-editor:
+    uses: ./.github/workflows/audit-ds-usage.yml
+    with:
+      app: zevaui-theme-editor
+      working-directory: apps/theme-editor
+      # Same reason as `audit-self`: run the scanner under review, not main's.
+      ds-ref: ${{ github.event.pull_request.head.sha || github.sha }}

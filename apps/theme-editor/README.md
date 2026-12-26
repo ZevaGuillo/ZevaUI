@@ -34,6 +34,13 @@ The portal provider works through a shared React context, so two copies would
 send overlays back to `<body>`. Move both together; the overlay tests fail
 otherwise.
 
+## Usage report
+
+CI runs the reusable audit workflow on this app (job `audit-theme-editor`) and
+keeps the result as the `ds-usage-report-apps-theme-editor` artifact. It is not
+sent to the adoption registry. The report gives the version as `workspace:*`,
+because the audit installs nothing and this app follows the workspace.
+
 ## What it will never do
 
 No server-side storage, no tenants, no accounts. Assigning themes to tenants
