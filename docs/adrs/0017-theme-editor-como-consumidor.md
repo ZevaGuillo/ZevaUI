@@ -17,8 +17,9 @@
 >
 > - El editor arranca de un color de marca y deriva el tema completo; la
 >   edición token por token viene después, sobre esa base.
-> - Ampliar los exports de `@zevaui/constraints` deja de ser un paso previo:
->   solo hará falta si la UI muestra ratios en vivo.
+> - De los exports previstos para `@zevaui/constraints` no hizo falta ninguno:
+>   `violations` ya trae el par y el ratio. La edición manual necesitó otros dos,
+>   `uncoveredPairWarnings` y `toHex`.
 > - Los overlays se montan en `<body>`, fuera del contenedor del preview, y no
 >   heredan sus variables. La inyección sobre un wrapper sirve para el resto de
 >   los componentes; para ellos hace falta otra solución.

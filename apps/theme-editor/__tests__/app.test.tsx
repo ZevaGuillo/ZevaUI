@@ -17,6 +17,18 @@ async function typeBrand(value: string) {
   return user;
 }
 
+const report = () => within(screen.getByRole("region", { name: "Report" }));
+
+async function editToken(group: string, name: string, value: string) {
+  const user = userEvent.setup();
+  const colors = within(screen.getByRole("region", { name: "Colors" }));
+  await user.click(colors.getByText(group));
+  const field = screen.getByRole("textbox", { name });
+  await user.clear(field);
+  await user.type(field, value);
+  return { user, field };
+}
+
 describe("theme editor", () => {
   it("injects every proposed color into the preview and nowhere else", () => {
     render(<App />);
@@ -51,11 +63,69 @@ describe("theme editor", () => {
 
   it("shows warnings and adjustments for a brand the contract cannot vouch for", async () => {
     render(<App />);
-    const report = () => within(screen.getByRole("region", { name: "Report" }));
     expect(report().queryByText(/color-text-inverse/)).toBeNull();
 
     await typeBrand("#ffff00");
     expect(report().getAllByText(/color-text-inverse/).length).toBeGreaterThan(0);
     expect(report().getByText("color-text-link")).toBeTruthy();
+  });
+});
+
+describe("editing single tokens", () => {
+  it("offers one field per color token", () => {
+    const { container } = render(<App />);
+    const labels = [...container.querySelectorAll("details label")].map((el) => el.textContent);
+    const { colors } = proposeTheme({ id: "light", brandColor: INITIAL_BRAND }).theme;
+    expect(labels.sort()).toEqual(Object.keys(colors).sort());
+  });
+
+  it("rejects a color that breaks a pair, naming the pair and its ratio", async () => {
+    render(<App />);
+    await editToken("Text", "color-text-default", "#cccccc");
+    expect(token("color-text-default")).toBe("#cccccc");
+    expect(report().getByText(/fails the contrast contract/)).toBeTruthy();
+    expect(
+      report().getByText(/"color-text-default" and "color-bg-surface" is 1\.61, below .* 4\.5/),
+    ).toBeTruthy();
+  });
+
+  it("re-checks the pairs the contract does not cover", async () => {
+    render(<App />);
+    await editToken("Accent", "color-accent-default", "#ffff00");
+    expect(
+      report().getByText(/"color-text-inverse" on "color-accent-default" is 1\.07/),
+    ).toBeTruthy();
+  });
+
+  it("keeps an edit when the brand changes, and gives it back on reset", async () => {
+    render(<App />);
+    const { user } = await editToken("Text", "color-text-default", "#112233");
+    await typeBrand("#7c3aed");
+    expect(token("color-text-default")).toBe("#112233");
+
+    await user.click(screen.getByRole("button", { name: "Reset color-text-default" }));
+    const { colors } = proposeTheme({ id: "light", brandColor: "#7c3aed" }).theme;
+    expect(token("color-text-default")).toBe(colors["color-text-default"]);
+    expect(screen.queryByRole("button", { name: "Reset color-text-default" })).toBeNull();
+  });
+
+  it("keeps each base theme's edits to itself", async () => {
+    render(<App />);
+    const { user } = await editToken("Text", "color-text-default", "#112233");
+    await user.click(screen.getByRole("radio", { name: "Dark" }));
+    expect(token("color-text-default")).not.toBe("#112233");
+    await user.click(screen.getByRole("radio", { name: "Light" }));
+    expect(token("color-text-default")).toBe("#112233");
+  });
+
+  it("never lets an unreadable color into the theme", async () => {
+    render(<App />);
+    const { user, field } = await editToken("Border", "color-border-subtle", "nope");
+    const { colors } = proposeTheme({ id: "light", brandColor: INITIAL_BRAND }).theme;
+    expect(token("color-border-subtle")).toBe(colors["color-border-subtle"]);
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+
+    await user.click(screen.getByRole("button", { name: "Reset color-border-subtle" }));
+    expect((field as HTMLInputElement).value).toBe(colors["color-border-subtle"]);
   });
 });

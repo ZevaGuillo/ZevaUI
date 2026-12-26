@@ -1,13 +1,30 @@
 import { Alert } from "@zevaui/components";
-import type { ThemeProposal } from "@zevaui/constraints";
+import {
+  type Adjustment,
+  type Theme,
+  uncoveredPairWarnings,
+  validateTheme,
+} from "@zevaui/constraints";
 
-export function Report({ proposal }: { readonly proposal: ThemeProposal }) {
-  const { validation, warnings, adjustments } = proposal;
+type ReportProps = { readonly theme: Theme; readonly adjustments: readonly Adjustment[] };
+
+export function Report({ theme, adjustments }: ReportProps) {
+  const { pass, violations } = validateTheme(theme);
+  const warnings = uncoveredPairWarnings(theme);
 
   return (
     <section className="report" aria-label="Report">
-      {!validation.pass && <Alert tone="danger">This theme fails the contrast contract.</Alert>}
-      {validation.pass && warnings.length === 0 && (
+      {!pass && (
+        <>
+          <Alert tone="danger">This theme fails the contrast contract.</Alert>
+          <ul>
+            {violations.map(({ message }) => (
+              <li key={message}>{message}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {pass && warnings.length === 0 && (
         <Alert tone="success">Every checked color pair is readable.</Alert>
       )}
       {warnings.length > 0 && (
