@@ -14,6 +14,7 @@ A governed design system that guarantees no change breaks existing consumers.
 | `@zevaui/config` | no (private) | Shared internal presets |
 | `@zevaui/dashboard` | no (app) | Registry + adoption panel (Next.js) |
 | `@zevaui/storybook` | no (app) | Living documentation |
+| `@zevaui/theme-editor` | no (app) | Theme editor: derive a theme from a brand color and see it live (Vite) |
 
 ## Development
 

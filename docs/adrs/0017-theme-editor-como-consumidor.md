@@ -2,14 +2,26 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | **Propuesta** — analizada contra el código real, no programada |
+| Estado | Aceptada — implementación en curso |
 | Fecha | 2026-08-26 |
 | Autor | Guillermo Zevallos |
-| Decisores | Pendiente — se decidirá al programar la implementación |
+| Decisores | Guillermo Zevallos |
 | Relacionado | `O6`, `RF-17`, `RNF-08`, §4 Límites de `CONSTITUTION.md`; `ADR-0010` (pares no textuales); `ADR-0003` (MCP `validate_theme`); `ADR-0020` (`propose_theme` como seed); `packages/constraints`, `packages/tokens`, `packages/components` |
 
 > Este ADR registra una propuesta de evolución con su análisis de viabilidad.
 > Nada de lo descrito está construido.
+
+> **Nota 2026-12-26.** La implementación empezó con `apps/theme-editor`. Tres
+> cambios frente al plan de abajo, porque `proposeTheme()` (`ADR-0020`) ya
+> existe:
+>
+> - El editor arranca de un color de marca y deriva el tema completo; la
+>   edición token por token viene después, sobre esa base.
+> - Ampliar los exports de `@zevaui/constraints` deja de ser un paso previo:
+>   solo hará falta si la UI muestra ratios en vivo.
+> - Los overlays se montan en `<body>`, fuera del contenedor del preview, y no
+>   heredan sus variables. La inyección sobre un wrapper sirve para el resto de
+>   los componentes; para ellos hace falta otra solución.
 
 ## Contexto: qué problema busca resolver
 
