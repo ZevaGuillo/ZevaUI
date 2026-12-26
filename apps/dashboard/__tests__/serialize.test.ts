@@ -8,6 +8,7 @@ const baseRow = {
   dsVersionSource: "installed",
   components: ["Button", "Dialog"],
   deprecatedComponents: null,
+  tokens: null,
   generatedAt: "2026-01-01T00:00:00.000Z",
 };
 
@@ -21,11 +22,13 @@ describe("serialize.js (D3/D4 shapes)", () => {
       dsVersionSource: "installed",
       components: ["Button", "Dialog"],
       deprecatedComponents: null,
+      tokens: null,
       generatedAt: "2026-02-02T10:00:00.000Z",
     });
     expect(serializeReport({ ...baseRow, deprecatedComponents: [] }).deprecatedComponents).toEqual(
       [],
     );
+    expect(serializeReport({ ...baseRow, tokens: [] }).tokens).toEqual([]);
   });
 
   it("toRegistryFileReport drops DB-only fields, matches the audit shape, honors the omit rule", () => {
@@ -40,5 +43,13 @@ describe("serialize.js (D3/D4 shapes)", () => {
       "deprecatedComponents",
     ]);
     expect(toRegistryFileReport(baseRow)).not.toHaveProperty("deprecatedComponents");
+  });
+
+  it("toRegistryFileReport carries tokens on its own, and omits it when unknown", () => {
+    const tokens = ["--zui-color-text"];
+    expect(toRegistryFileReport({ ...baseRow, tokens })).toMatchObject({ tokens });
+    expect(toRegistryFileReport({ ...baseRow, tokens })).not.toHaveProperty("deprecatedComponents");
+    expect(toRegistryFileReport({ ...baseRow, tokens: [] })).toMatchObject({ tokens: [] });
+    expect(toRegistryFileReport(baseRow)).not.toHaveProperty("tokens");
   });
 });

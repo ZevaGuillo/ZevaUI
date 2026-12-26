@@ -98,6 +98,32 @@ describe("ingestReport (D4 pipeline)", () => {
   });
 
   it.each([
+    ["the base shape", {}, { schemaVersion: 1, deprecatedComponents: null, tokens: null }],
+    [
+      "deprecatedComponents alone",
+      { deprecatedComponents: [] },
+      { schemaVersion: 2, deprecatedComponents: [], tokens: null },
+    ],
+    [
+      "tokens alone",
+      { tokens: ["--zui-color-text"] },
+      { schemaVersion: 3, deprecatedComponents: null, tokens: ["--zui-color-text"] },
+    ],
+    [
+      "tokens looked for and not found, next to deprecatedComponents",
+      { deprecatedComponents: ["Button"], tokens: [] },
+      { schemaVersion: 3, deprecatedComponents: ["Button"], tokens: [] },
+    ],
+  ])("stores %s with its schema version", async (_label, extra, expected) => {
+    const insertSubmission = vi.fn(async () => undefined);
+    const result = await ingestReport(
+      request({ reportBody: { ...validReport, ...extra }, deps: { insertSubmission } }),
+    );
+    expect(result.status).toBe(201);
+    expect(insertSubmission).toHaveBeenCalledWith(expect.objectContaining(expected));
+  });
+
+  it.each([
     [
       "a non-JSON content-type, before parsing",
       { contentType: "text/plain" },

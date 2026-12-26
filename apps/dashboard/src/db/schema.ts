@@ -1,6 +1,6 @@
 // D3: append-only submissions + a report_latest view (never destructive
-// upsert). deprecated_components: NULL = unknown, {} = known-none. View DDL
-// is in drizzle/0000_init.sql (D2, plain SQL); columns are declared once
+// upsert). deprecated_components and tokens: NULL = unknown, {} = known-none.
+// View DDL is in drizzle/*.sql (D2, plain SQL); columns are declared once
 // here and shared with the view, so both are typed identically.
 import {
   bigint,
@@ -26,6 +26,7 @@ const reportColumns = {
   schemaVersion: smallint("schema_version").notNull(),
   generatedAt: timestamp("generated_at", { withTimezone: true }).notNull(),
   receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+  tokens: text("tokens").array(),
 };
 
 export const submissions = pgTable(

@@ -13,6 +13,7 @@ const report = (overrides: Partial<SerializedReport>): SerializedReport => ({
   dsVersionSource: "installed",
   components: [],
   deprecatedComponents: null,
+  tokens: null,
   generatedAt: "2026-01-01T00:00:00.000Z",
   ...overrides,
 });

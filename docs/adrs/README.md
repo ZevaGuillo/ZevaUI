@@ -16,7 +16,8 @@ ADRs 0001–0011 and 0021 are accepted and implemented. ADR-0022 is accepted and
 its implementation is in flight: this record and its attribution landed first,
 and the token and component changes it decides land in the slices that follow.
 ADR-0018 is accepted with its V0 implemented, and ADR-0020 is accepted and implemented. ADR-0017 is accepted and implemented,
-except for its optional registry submission and deploy. ADRs 0012–0016 and 0019 are **proposals**: each was analyzed against
+except for its optional registry submission and deploy. ADR-0015 is accepted and its implementation is in progress.
+ADRs 0012–0014, 0016 and 0019 are **proposals**: each was analyzed against
 the real codebase (read-only) and recorded, but none is scheduled —
 implementing one requires its own acceptance.
 
@@ -78,8 +79,8 @@ Proposes replacing prose migration guides with an executable `npx @zevaui/migrat
 **File**: [`0014-deprecacion-con-caducidad.md`](./0014-deprecacion-con-caducidad.md) · **Status**: Proposed
 Proposes adding `removeIn` to the deprecation shape and letting the reusable workflow fail a consumer's CI for using something scheduled for removal — warning before the date, error after. The central finding: the policy cannot come from the built manifest (the workflow checks the design system out without building it), so policy lives in a committed `deprecations.json` kept in sync by its own gate. `removeIn` is a calendar date, not a semver version — comparable without a parser, and it bites even if the consumer never upgrades. Enforcement is opt-in, because mandatory enforcement would need a `v2` tag and would contradict the project's own thesis.
 
-### ADR-0015 — CSS token audit (proposal)
-**File**: [`0015-auditoria-de-tokens-css.md`](./0015-auditoria-de-tokens-css.md) · **Status**: Proposed
+### ADR-0015 — CSS token audit
+**File**: [`0015-auditoria-de-tokens-css.md`](./0015-auditoria-de-tokens-css.md) · **Status**: Accepted (in progress)
 Proposes scanning consumer files for `var(--zui-*)` references and cross-checking them against the already-published `tokens.manifest.json`, since renaming a token is likely the most frequent breaking vector and the import-only scanner is completely blind to it. Names the blanking paradox honestly: the existing lexer erases strings as noise, but for tokens the strings *are* the signal. Insists on a mandatory deploy order — registry schema first, emission second — because the ingestion allowlist is closed and the reporter never fails a build, so the wrong order loses data silently.
 
 ### ADR-0016 — Consumer conformance (proposal)

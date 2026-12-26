@@ -62,6 +62,7 @@ export type ValidatedReport = {
   readonly dsVersionSource: string;
   readonly components: readonly string[];
   readonly deprecatedComponents?: readonly string[];
+  readonly tokens?: readonly string[];
   readonly generatedAt: string;
 };
 
@@ -70,6 +71,13 @@ export type ValidatedReport = {
 // the shape, so the narrowing stays honest about what was actually checked.
 function isValidatedReport(value: unknown, result: ValidationResult): value is ValidatedReport {
   return result.valid;
+}
+
+// Names the newest optional field present, not a combination of them: 3 has
+// `tokens`, 2 has `deprecatedComponents` but no `tokens`, 1 has neither.
+function schemaVersionOf(report: ValidatedReport): number {
+  if (report.tokens) return 3;
+  return report.deprecatedComponents ? 2 : 1;
 }
 
 export type IngestReportDeps = {
@@ -186,7 +194,8 @@ export async function ingestReport({
       dsVersionSource: parsed.dsVersionSource,
       components: [...parsed.components],
       deprecatedComponents: parsed.deprecatedComponents ? [...parsed.deprecatedComponents] : null,
-      schemaVersion: parsed.deprecatedComponents ? 2 : 1,
+      tokens: parsed.tokens ? [...parsed.tokens] : null,
+      schemaVersion: schemaVersionOf(parsed),
       generatedAt: new Date(generatedAtMs),
       payload: parsed,
     });
