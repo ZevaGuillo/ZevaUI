@@ -1,6 +1,6 @@
 export type LinearRgb = { readonly r: number; readonly g: number; readonly b: number };
 
-type Oklch = { readonly l: number; readonly c: number; readonly h: number };
+export type Oklch = { readonly l: number; readonly c: number; readonly h: number };
 
 const OKLCH = /^oklch\(\s*([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)\s*\)$/;
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/;
