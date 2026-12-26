@@ -54,7 +54,13 @@ function decodeHexChannel(byteHex: string): number {
 // ((c+0.055)/1.055)**2.4 formula exists solely to undo the sRGB transfer
 // function on gamma-ENCODED input, and applying it here would decode a value
 // that was never encoded in the first place.
-function oklchToLinearSrgb({ l: L, c, h }: Oklch): LinearRgb {
+function oklchToLinearSrgb(color: Oklch): LinearRgb {
+  const { r, g, b } = oklchToUnclampedLinearSrgb(color);
+  return { r: clamp01(r), g: clamp01(g), b: clamp01(b) };
+}
+
+/** Channels outside 0..1 mean the color does not exist in sRGB. */
+export function oklchToUnclampedLinearSrgb({ l: L, c, h }: Oklch): LinearRgb {
   const a = c * Math.cos((h * Math.PI) / 180);
   const b = c * Math.sin((h * Math.PI) / 180);
 
@@ -70,7 +76,7 @@ function oklchToLinearSrgb({ l: L, c, h }: Oklch): LinearRgb {
   const g = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
   const bb = -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s;
 
-  return { r: clamp01(r), g: clamp01(g), b: clamp01(bb) };
+  return { r, g, b: bb };
 }
 
 function clamp01(v: number): number {

@@ -1,4 +1,4 @@
-import type { LinearRgb, Oklch } from "./parse.js";
+import { type LinearRgb, type Oklch, oklchToUnclampedLinearSrgb } from "./parse.js";
 
 // Below this chroma a color is gray and its hue is floating-point residue: the
 // matrices leave about 1e-8 on pure white. Reporting that residue would let a
@@ -33,6 +33,32 @@ export function linearSrgbToOklch({ r, g, b }: LinearRgb): Oklch {
  */
 export function formatOklch({ l, c, h }: Oklch): string {
   return `oklch(${round(l, 5)} ${round(c, 5)} ${round(h, 3) % 360})`;
+}
+
+// Float residue on in-gamut colors sits far below this; one 8-bit step sits above it.
+const GAMUT_TOLERANCE = 1e-5;
+const SEARCH_STEPS = 24;
+
+/**
+ * Lowers chroma until the color exists in sRGB, keeping lightness and hue. The
+ * clamp in `parse.ts` would get there by distorting the hue instead.
+ */
+export function fitToSrgb(color: Oklch): Oklch {
+  if (isInSrgb(color)) return color;
+  let inside = 0;
+  let outside = color.c;
+  for (let step = 0; step < SEARCH_STEPS; step++) {
+    const c = (inside + outside) / 2;
+    if (isInSrgb({ ...color, c })) inside = c;
+    else outside = c;
+  }
+  return { ...color, c: inside };
+}
+
+function isInSrgb(color: Oklch): boolean {
+  return Object.values(oklchToUnclampedLinearSrgb(color)).every(
+    (channel) => channel >= -GAMUT_TOLERANCE && channel <= 1 + GAMUT_TOLERANCE,
+  );
 }
 
 function round(value: number, decimals: number): number {

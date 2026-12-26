@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Aceptada — **P1 implementada**; P2–P5 (`propose_theme`) en curso |
+| Estado | Aceptada — **P1–P4 implementadas**; falta la tool `propose_theme` del MCP |
 | Fecha | 2026-08-26 (P1 implementada el 2026-12-25) |
 | Autor | Guillermo Zevallos |
 | Decisores | Guillermo Zevallos |
@@ -14,8 +14,22 @@
 >
 > **Nota 2026-12-25.** P1 está construida: `list_components` y `get_component`
 > leen el manifest de `@zevaui/components` vía dependencia workspace. El
-> contexto de abajo describe el estado previo. `propose_theme` (P2–P5) todavía
-> no existe.
+> contexto de abajo describe el estado previo.
+>
+> **Nota 2026-12-25 (P2–P4).** `proposeTheme()` existe en
+> `@zevaui/constraints`. Falta la tool del MCP. Tres precisiones frente al
+> esbozo:
+>
+> - Los tonos de danger, success y warning conservan su propio hue; solo los
+>   neutrales toman el de la marca. Un "danger" azul dejaría de significar
+>   peligro.
+> - El caso de P4 "ningún L alcanza el piso" no ocurre con los fondos
+>   propuestos: negro o blanco siempre lo cruzan. El riesgo real está en los
+>   pares que el contrato no declara (`text-inverse` sobre `accent-default` y
+>   `accent-strong`, y `focus-ring` sobre los fondos). Van en `warnings`, y
+>   `strict` lanza si hay alguno.
+> - El chroma se reduce hasta entrar en sRGB antes de medir, en lugar de
+>   depender del `clamp01` por canal, que deforma el hue.
 
 ## Contexto: una condición de aplazamiento cumplida que nadie revisitó
 
