@@ -85,12 +85,29 @@ export function oklchToUnclampedLinearSrgb({ l: L, c, h }: Oklch): LinearRgb {
 
 /** The color a screen shows: each channel rounded to one of 256 sRGB steps. */
 export function roundTo8Bit({ r, g, b }: LinearRgb): LinearRgb {
-  return { r: roundChannel(r), g: roundChannel(g), b: roundChannel(b) };
+  return {
+    r: decodeByte(encodeByte(r)),
+    g: decodeByte(encodeByte(g)),
+    b: decodeByte(encodeByte(b)),
+  };
 }
 
-function roundChannel(v: number): number {
+/**
+ * Six-digit hex for any color this package reads, or `undefined` for one it does
+ * not. Colors outside sRGB are clamped, as they are when validated.
+ */
+export function toHex(input: string): string | undefined {
+  const parsed = parseColor(input);
+  if (parsed === undefined) return undefined;
+  const digits = [parsed.r, parsed.g, parsed.b].map((v) =>
+    encodeByte(v).toString(16).padStart(2, "0"),
+  );
+  return `#${digits.join("")}`;
+}
+
+function encodeByte(v: number): number {
   const encoded = v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055;
-  return decodeByte(Math.round(encoded * 255));
+  return Math.round(encoded * 255);
 }
 
 function clamp01(v: number): number {

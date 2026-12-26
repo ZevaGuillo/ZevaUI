@@ -58,6 +58,19 @@ pair. A pure yellow therefore passes validation and still makes an unreadable
 solid button, which is what `warnings` reports. Pass `strict: true` to throw
 instead. An unparseable color or an unknown theme id always throws.
 
+### Editing the result by hand
+
+`warnings` describes the proposal, not later edits. For an edited theme, call
+both checks again:
+
+```ts
+import { toHex, uncoveredPairWarnings, validateTheme } from "@zevaui/constraints";
+
+validateTheme(edited); // the pairs in the contract
+uncoveredPairWarnings(edited); // the pairs it leaves out
+toHex("oklch(1 0 0)"); // "#ffffff", or undefined for an unreadable color
+```
+
 ## Breaking in 2.0.0: `color-bg-subtle` is now required
 
 `contrastPairs` gained `color-text-muted` × `color-bg-subtle`, so

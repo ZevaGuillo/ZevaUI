@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 describe("index / public surface", () => {
-  it("exports exactly proposeTheme and validateTheme at runtime", async () => {
+  it("exports exactly the documented functions at runtime", async () => {
     const mod = await import("../src/index.js");
-    expect(Object.keys(mod)).toEqual(["proposeTheme", "validateTheme"]);
+    expect(Object.keys(mod).sort()).toEqual([
+      "proposeTheme",
+      "toHex",
+      "uncoveredPairWarnings",
+      "validateTheme",
+    ]);
   });
 });

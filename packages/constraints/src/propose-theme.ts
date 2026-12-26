@@ -89,7 +89,7 @@ export function proposeTheme({ id, brandColor, strict = false }: ProposeThemeInp
   const validation = validateTheme(theme);
   const warnings = [
     ...validation.violations.map((violation) => violation.message),
-    ...uncoveredPairWarnings(id, colors),
+    ...uncoveredPairWarnings(theme),
   ];
   if (strict && warnings.length > 0) {
     throw new RangeError(`brandColor "${brandColor}" cannot be used as is: ${warnings.join(" ")}`);
@@ -161,14 +161,15 @@ function describeFloors(floors: readonly Floor[]): string {
   return `Lightness moved to clear ${list.join(", ")}.`;
 }
 
-// The contract leaves the accent and the focus ring out of its pairs so a brand
-// color can reach them intact. Components still put inverse text on the accent
-// and draw the ring on the page, so a passing theme can hold an unreadable
-// button. These checks are what says so.
-function uncoveredPairWarnings(
-  id: ProposableThemeId,
-  colors: Readonly<Record<string, string>>,
-): string[] {
+/**
+ * Low-contrast pairs that `validateTheme` does not check.
+ *
+ * The contract leaves the accent and the focus ring out of its pairs so a brand
+ * color can reach them intact. Components still put inverse text on the accent
+ * and draw the ring on the page, so a passing theme can hold an unreadable
+ * button. A missing or unreadable color is left for `validateTheme` to report.
+ */
+export function uncoveredPairWarnings({ id, colors }: Theme): readonly string[] {
   const nonText = contract.nonTextMinContrastRatio;
   const checks = [
     ["color-text-inverse", "color-accent-default", minContrastRatioFor(id)],
@@ -178,7 +179,7 @@ function uncoveredPairWarnings(
   ] as const;
   return checks.flatMap(([foreground, background, minRatio]) => {
     const actual = ratio(colors[foreground], colors[background]);
-    if (actual >= minRatio) return [];
+    if (actual === 0 || actual >= minRatio) return [];
     return [
       `"${foreground}" on "${background}" is ${actual.toFixed(2)}, below ${minRatio.toFixed(1)}. ` +
         "The contrast contract does not cover this pair, so validateTheme does not report it.",
