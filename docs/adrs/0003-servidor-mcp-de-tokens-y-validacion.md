@@ -8,6 +8,10 @@
 | Decisores | Guillermo Zevallos |
 | Relacionado | `ADR-0001` (D8); `ADR-0002` (D1, `packages/mcp`); `@zevaui/constraints` |
 
+> **Nota 2026-12-25.** El aplazamiento de `list_components`/`get_component` (D1)
+> quedó resuelto por `ADR-0020` P1: el manifest que faltaba existe y ambas
+> herramientas lo sirven. El resto de este ADR sigue vigente.
+
 ## Contexto
 
 El ADR-0001 (D8) definió que `@zevaui/mcp` expondría componentes y tokens a

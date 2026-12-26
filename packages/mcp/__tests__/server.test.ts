@@ -17,6 +17,17 @@ const manifest = JSON.parse(
   ),
 );
 
+// Read raw rather than through src/components.ts: the server parses the manifest
+// with a schema, and a schema silently strips keys it does not know. Comparing
+// against the raw file is what makes a dropped field fail. `generated` is a build
+// timestamp and is never compared.
+const componentsManifest = JSON.parse(
+  readFileSync(
+    createRequire(import.meta.url).resolve("@zevaui/components/components.manifest.json"),
+    "utf8",
+  ),
+) as { components: { name: string; variants: { axis: string }[] }[] };
+
 async function connectedClient() {
   const mcpServer = createServer();
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
@@ -36,11 +47,14 @@ describe("createServer / server info", () => {
 });
 
 describe("createServer / tools", () => {
-  it("registers exactly one tool named validate_theme", async () => {
+  it("registers exactly the tools it can back with real data", async () => {
     const client = await connectedClient();
     const { tools } = await client.listTools();
-    expect(tools).toHaveLength(1);
-    expect(tools[0]?.name).toBe("validate_theme");
+    expect(tools.map((tool) => tool.name).sort()).toEqual([
+      "get_component",
+      "list_components",
+      "validate_theme",
+    ]);
   });
 });
 
@@ -118,5 +132,53 @@ describe("createServer / validate_theme tool", () => {
     });
 
     expect(result.structuredContent).toMatchObject({ pass: true });
+  });
+});
+
+describe("createServer / list_components tool", () => {
+  it("summarizes every component the manifest declares, in manifest order", async () => {
+    const client = await connectedClient();
+    const result = await client.callTool({ name: "list_components", arguments: {} });
+
+    const { components } = result.structuredContent as { components: { name: string }[] };
+    expect(components.length).toBeGreaterThan(0);
+    expect(components.map((c) => c.name)).toEqual(componentsManifest.components.map((c) => c.name));
+    expect(components.find((c) => c.name === "Card")).toEqual({
+      name: "Card",
+      import: "@zevaui/components",
+      clientOnly: false,
+      slots: ["root", "header", "body", "footer"],
+      variants: ["surface", "shadow"],
+    });
+    expect(JSON.parse((result.content as { text: string }[])[0]?.text ?? "")).toEqual(
+      result.structuredContent,
+    );
+  });
+});
+
+describe("createServer / get_component tool", () => {
+  it.each(componentsManifest.components.map((c) => [c.name, c] as const))(
+    "returns the full manifest entry for %s",
+    async (name, entry) => {
+      const client = await connectedClient();
+      const result = await client.callTool({ name: "get_component", arguments: { name } });
+
+      expect(result.isError).toBeFalsy();
+      expect(result.structuredContent).toEqual(entry);
+      expect(JSON.parse((result.content as { text: string }[])[0]?.text ?? "")).toEqual(entry);
+    },
+  );
+
+  it("rejects an unknown component and names the valid ones", async () => {
+    const client = await connectedClient();
+    const result = await client.callTool({
+      name: "get_component",
+      arguments: { name: "Carousel" },
+    });
+
+    expect(result.isError).toBe(true);
+    const text = (result.content as { text: string }[])[0]?.text ?? "";
+    expect(text).toMatch(/validation error/i);
+    expect(text).toContain("Button");
   });
 });

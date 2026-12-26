@@ -2,15 +2,20 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | **Propuesta** — analizada contra el código real, no programada |
-| Fecha | 2026-08-26 |
+| Estado | Aceptada — **P1 implementada**; P2–P5 (`propose_theme`) en curso |
+| Fecha | 2026-08-26 (P1 implementada el 2026-12-25) |
 | Autor | Guillermo Zevallos |
-| Decisores | Pendiente — se decidirá al programar la implementación |
+| Decisores | Guillermo Zevallos |
 | Relacionado | `ADR-0003` (D1 aplazamiento, D2 SDK, D3 resources, D7 shadcn); `ADR-0001` D8 (manifest); `ADR-0017` (theme editor, consumidor de `propose_theme`); `packages/mcp`, `packages/constraints`, `packages/components` |
 
 > Este ADR registra una propuesta de evolución con su análisis de viabilidad.
-> Nada de lo descrito está construido. Al implementarse, este documento
-> reemplaza parcialmente a `ADR-0003` y debe marcarse la relación en ambos.
+> Al implementarse, este documento reemplaza parcialmente a `ADR-0003` y debe
+> marcarse la relación en ambos.
+>
+> **Nota 2026-12-25.** P1 está construida: `list_components` y `get_component`
+> leen el manifest de `@zevaui/components` vía dependencia workspace. El
+> contexto de abajo describe el estado previo. `propose_theme` (P2–P5) todavía
+> no existe.
 
 ## Contexto: una condición de aplazamiento cumplida que nadie revisitó
 

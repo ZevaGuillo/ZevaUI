@@ -2,6 +2,13 @@ import { createRequire } from "node:module";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ViolationRule } from "@zevaui/constraints";
 import { z } from "zod";
+import {
+  componentNames,
+  componentSchema,
+  componentSummarySchema,
+  getComponent,
+  listComponents,
+} from "./components.js";
 import { type ThemeId, themeFor, themeIds } from "./themes.js";
 import { validateThemeRequest } from "./validate.js";
 
@@ -40,6 +47,7 @@ export function createServer(): McpServer {
 
   registerTokenResources(server);
   registerValidateThemeTool(server);
+  registerComponentTools(server);
 
   return server;
 }
@@ -86,6 +94,50 @@ function registerValidateThemeTool(server: McpServer): void {
     },
     (input: { theme: ThemeId; colors?: Record<string, string> }) => {
       const result = validateThemeRequest(input);
+      return {
+        content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
+        structuredContent: result,
+      };
+    },
+  );
+}
+
+function registerComponentTools(server: McpServer): void {
+  server.registerTool(
+    "list_components",
+    {
+      title: "List components",
+      description:
+        "Lists every component @zevaui/components ships: its name, import path, whether it is " +
+        "client-only, its slots and the names of its variant axes. Call get_component for the " +
+        "values and defaults of each axis.",
+      inputSchema: {},
+      outputSchema: { components: z.array(componentSummarySchema) },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    () => {
+      const result = { components: listComponents() };
+      return {
+        content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
+        structuredContent: result,
+      };
+    },
+  );
+
+  server.registerTool(
+    "get_component",
+    {
+      title: "Get component",
+      description:
+        "Returns one component's full metadata: variant axes with their values and defaults, " +
+        "slots, emitted class names and the design tokens it consumes. A variant without a " +
+        "`default` has none declared. Covers styling metadata only, not the full React props.",
+      inputSchema: { name: z.enum(componentNames) },
+      outputSchema: componentSchema.shape,
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    ({ name }: { name: string }) => {
+      const result = getComponent(name);
       return {
         content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
         structuredContent: result,
