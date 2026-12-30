@@ -47,6 +47,17 @@ const VIEW_PROPS: Record<string, object> = {
       },
     ],
   },
+  "tokens-view.tsx": {
+    entries: [
+      {
+        repository: "acme/web",
+        app: "web",
+        dsVersion: "0.4.0",
+        tokens: ["--zui-gone"],
+        missing: ["--zui-gone"],
+      },
+    ],
+  },
   "release-log-view.tsx": {
     packages: [
       {
