@@ -26,6 +26,7 @@ const SOURCES: readonly { readonly href: string; readonly label: string }[] = [
   { href: "/", label: "Overview" },
   { href: "/versions", label: "Versions" },
   { href: "/deprecated", label: "Deprecated in use" },
+  { href: "/tokens", label: "Tokens in use" },
   { href: "/releases", label: "Release log" },
 ];
 

@@ -2,14 +2,14 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Aceptada — implementación en curso |
+| Estado | Aceptada — implementada |
 | Fecha | 2026-08-26 |
 | Autor | Guillermo Zevallos |
 | Decisores | Guillermo Zevallos |
 | Relacionado | `ADR-0009` (escáner y reusable workflow); `ADR-0011` (registro, D5, RF-AR05/AR07); `packages/tokens` (Style Dictionary, `tokens.manifest.json`); `packages/audit` |
 
 > Este ADR registra una propuesta de evolución con su análisis de viabilidad.
-> Nada de lo descrito está construido.
+> Hoy está implementada; las notas de abajo dicen qué cambió.
 
 > **Nota 2026-12-26.** La implementación empezó por el registro (parte 1).
 > Cambios frente al texto de abajo:
@@ -36,7 +36,9 @@
 >   si lo instala, como pide el README.
 > - **Límite del cruce:** el reusable workflow no instala dependencias, así que
 >   ahí el cruce siempre da "no sabemos". Solo funciona con `node_modules`
->   presente. Para detectar renames desde el registro hay que cruzar en el Panel.
+>   presente. Por eso el Panel (parte 4, `/tokens`) compara los tokens guardados con
+>   el manifest actual. Un consumidor en una versión vieja puede figurar con
+>   tokens faltantes que todavía le funcionan: se le romperán al actualizar.
 > - El manifest hoy tiene 158 tokens, no 44; el tope de 500 sigue sobrando.
 
 ## Contexto: qué problema busca resolver

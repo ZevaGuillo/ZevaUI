@@ -17,7 +17,7 @@ Source of truth for the design: `docs/adrs/0015-auditoria-de-tokens-css.md`.
 - [x] T1 — S1, S2, S5, export half of S6 — validator, migration, ingestion, API — inline — commit `feat(dashboard): store the design tokens a report references`
 - [x] T2 — S3 — token scanner, `scan-css.js`, walker — inline — branch `feat/audit-token-scanner`, commit `feat(audit): find the design tokens a consumer references`
 - [x] T3 — S4 — `audit-usage`/`build-report` wiring, manifest cross-check, gate fixtures — inline — branch `feat/audit-report-tokens`, commit `feat(audit): report the design tokens a consumer uses`
-- [ ] T4 — S6 — Panel — inline
+- [x] T4 — S6 — Panel `/tokens`, compared with the current manifest — inline — branch `feat/panel-token-usage`, commit `feat(dashboard): show the design tokens each app uses`
 
 ## Log
 
@@ -33,3 +33,5 @@ Source of truth for the design: `docs/adrs/0015-auditoria-de-tokens-css.md`.
 - **L10** The reusable workflow installs nothing, so the S4 cross-check always answers "not checked" there. For T4: decide whether the Panel compares stored tokens with the current manifest, which would catch renames without an install.
 - **L11** T3 native assessment: high (the workflow comment edit counts as shell source), so an independent verifier runs on this unit.
 - **L12** T3 independent verification: no blockers. One correction batch: a manifest entry without `cssVar` now means "not checked" instead of accusing real tokens, plus two wording fixes.
+- **L13** (2026-12-29, user, verbatim): "si dale, mergea el #143 y haz la parte 4". Merged as `b045410`. This settles L10: the Panel compares stored tokens with the current manifest.
+- **L14** T4 evidence: RED on the missing module; GREEN 230 dashboard tests. Served against a throwaway local Postgres with the real migrations: the four cases (missing, clean, none, not reported) render, no console errors, no horizontal overflow at 390 px, other screens still answer 200.

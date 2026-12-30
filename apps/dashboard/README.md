@@ -20,6 +20,7 @@ read the design section there before "simplifying" any of them.
 | `POST /api/v1/reports` | OIDC-authenticated ingestion. GitHub Actions only. |
 | `/` | The Panel: adoption per repository, versions, components. |
 | `/deprecated` | Deprecated components still in use across consumers. |
+| `/tokens` | Design tokens each app references, and which ones the design system no longer has. |
 | `/releases` | Release log, built from committed `packages/*/CHANGELOG.md` at build time — never a runtime GitHub API call. |
 
 ## The ingest pipeline (POST)
