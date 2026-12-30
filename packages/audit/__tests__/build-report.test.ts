@@ -233,10 +233,18 @@ describe("resolveUnknownTokens (ADR-0015 P1)", () => {
     expect(resolveUnknownTokens({ consumerRoot, tokenNames })).toEqual(["--zui-b", "--zui-z"]);
   });
 
-  // Without both lists, a real token would be called unknown.
+  // Without both lists and every name, a real token would be called unknown.
   it("returns null when the manifest is absent or not the shape it should be", () => {
     expect(resolveUnknownTokens({ consumerRoot: makeConsumerRoot(), tokenNames })).toBeNull();
-    for (const contents of [null, {}, { tokens: manifest.tokens }, { tokens: 1, primitives: 2 }]) {
+    for (const contents of [
+      null,
+      {},
+      { tokens: manifest.tokens },
+      { tokens: 1, primitives: 2 },
+      { tokens: [], primitives: [] },
+      { ...manifest, tokens: [{ name: "a" }] },
+      { ...manifest, tokens: [null] },
+    ]) {
       const consumerRoot = makeConsumerRoot();
       writeTokenManifest(path.join(consumerRoot, "node_modules", "@zevaui", "tokens"), contents);
       expect(resolveUnknownTokens({ consumerRoot, tokenNames })).toBeNull();

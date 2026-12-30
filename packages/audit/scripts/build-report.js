@@ -113,7 +113,7 @@ export function resolveDeprecated({ consumerRoot, componentNames }) {
 /**
  * Where the token manifest can be, most direct first: declared by the consumer
  * or hoisted, nested under the components package, or beside its real
- * directory, which is where pnpm links a transitive dependency.
+ * directory, as in a pnpm workspace or store.
  *
  * @param {string} consumerRoot
  * @returns {string[]}
@@ -137,8 +137,9 @@ function tokenManifestPaths(consumerRoot) {
  * The tokens a consumer references that its installed version does not have:
  * a rename, a removal or a typo (ADR-0015 P1). Reads disk only.
  *
- * `null` means "could not check". A manifest missing either list counts as
- * unreadable, because comparing against half of it would accuse real tokens.
+ * `null` means "could not check". A manifest missing a list or a name
+ * counts as unreadable, because comparing against part of it would accuse real
+ * tokens.
  *
  * @param {{ consumerRoot: string, tokenNames: readonly string[] }} options
  * @returns {string[] | null}
@@ -155,11 +156,11 @@ export function resolveUnknownTokens({ consumerRoot, tokenNames }) {
   }
   if (!Array.isArray(manifest?.tokens) || !Array.isArray(manifest.primitives)) return null;
 
-  const known = new Set(
-    [...manifest.tokens, ...manifest.primitives].map(
-      /** @param {{ cssVar?: unknown } | null} entry */ (entry) => entry?.cssVar,
-    ),
-  );
+  /** @type {unknown[]} */
+  const cssVars = [...manifest.tokens, ...manifest.primitives].map((entry) => entry?.cssVar);
+  if (cssVars.length === 0 || cssVars.some((cssVar) => typeof cssVar !== "string")) return null;
+
+  const known = new Set(cssVars);
   return tokenNames.filter((name) => !known.has(name)).sort(byCodeUnit);
 }
 

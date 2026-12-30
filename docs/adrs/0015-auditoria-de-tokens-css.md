@@ -30,9 +30,10 @@
 > - El reporte (parte 3) lleva los tokens usados, siempre que sean 500 o menos.
 >   Los desconocidos van solo al resumen del run: el registro rechaza claves que
 >   no conoce.
-> - El cruce lee las dos listas del manifest, `tokens` y `primitives`. Con pnpm,
->   el fallback propuesto en P1 no existe: el manifest está junto al directorio
->   real de `components`, no debajo del enlace. Se prueban los tres lugares.
+> - El cruce lee las dos listas del manifest, `tokens` y `primitives`, y
+>   busca en tres lugares. En la práctica alcanza el directo: `@zevaui/tokens` es
+>   solo devDependency de `components`, así que un consumidor lo tiene únicamente
+>   si lo instala, como pide el README.
 > - **Límite del cruce:** el reusable workflow no instala dependencias, así que
 >   ahí el cruce siempre da "no sabemos". Solo funciona con `node_modules`
 >   presente. Para detectar renames desde el registro hay que cruzar en el Panel.

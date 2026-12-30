@@ -91,7 +91,7 @@ run fails rather than reporting a guessed version, because a false audit signal
 is worse than a missing one.
 
 `tokens` lists every design token referenced through `var(--zui-*)`, whether or
-not it exists. An empty list means none were found. The key is absent when there
+not it exists. Names longer than 64 characters after `--zui-` are ignored. An empty list means none were found. The key is absent when there
 are more than 500, the most the registry accepts.
 
 ### Unknown tokens

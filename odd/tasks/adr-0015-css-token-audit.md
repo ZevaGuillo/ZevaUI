@@ -32,3 +32,4 @@ Source of truth for the design: `docs/adrs/0015-auditoria-de-tokens-css.md`.
 - **L9** T3 evidence: RED 12 tests; GREEN 175 audit tests and three gate scenarios. Over 500 names the key is omitted, with a message. Unknown names go to the step summary only, since the registry refuses unknown keys.
 - **L10** The reusable workflow installs nothing, so the S4 cross-check always answers "not checked" there. For T4: decide whether the Panel compares stored tokens with the current manifest, which would catch renames without an install.
 - **L11** T3 native assessment: high (the workflow comment edit counts as shell source), so an independent verifier runs on this unit.
+- **L12** T3 independent verification: no blockers. One correction batch: a manifest entry without `cssVar` now means "not checked" instead of accusing real tokens, plus two wording fixes.
