@@ -23,7 +23,7 @@ describe("isSlotRecipe", () => {
 });
 
 // RF-AR04/D7: `deprecated` is optional and, when present, the richer
-// `{ since, replacement?, note? }` object — never a boolean. No component
+// `{ since, removeIn?, replacement?, note? }` object — never a boolean. No component
 // sets it in this PR; these fixtures prove the type accepts the shape.
 describe("ComponentRegistryEntry.deprecated (D7 additive shape)", () => {
   it("accepts the full object shape with replacement and note", () => {
@@ -33,10 +33,16 @@ describe("ComponentRegistryEntry.deprecated (D7 additive shape)", () => {
       recipe: { className: "zui-fixture", variants: {} },
       modulePath: "fixture/Fixture.js",
       clientOnly: true,
-      deprecated: { since: "1.4.0", replacement: "NewFixture", note: "use NewFixture instead" },
+      deprecated: {
+        since: "1.4.0",
+        removeIn: "2027-06-30",
+        replacement: "NewFixture",
+        note: "use NewFixture instead",
+      },
     };
     expect(fixture.deprecated).toEqual({
       since: "1.4.0",
+      removeIn: "2027-06-30",
       replacement: "NewFixture",
       note: "use NewFixture instead",
     });

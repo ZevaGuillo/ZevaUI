@@ -41,7 +41,12 @@ describe("buildManifestEntry (RF-AR04, D7)", () => {
   });
 
   it("includes `deprecated` verbatim when the registry entry declares the full D7 shape", () => {
-    const deprecated = { since: "1.4.0", replacement: "NewWidget", note: "use NewWidget instead" };
+    const deprecated = {
+      since: "1.4.0",
+      removeIn: "2027-06-30",
+      replacement: "NewWidget",
+      note: "use NewWidget instead",
+    };
     const manifestEntry = buildManifestEntry({ ...baseEntry, deprecated }, derived);
     expect(manifestEntry.deprecated).toEqual(deprecated);
   });

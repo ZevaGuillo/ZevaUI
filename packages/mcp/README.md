@@ -131,9 +131,11 @@ version installed next to this server.
   variants: Array<{ axis: string, values: string[], default?: string }>,
   classNames: string[],
   tokens: string[],
-  deprecated?: { since: string, replacement?: string, note?: string },
+  deprecated?: { since: string, removeIn?: string, replacement?: string, note?: string },
 }
 ```
+
+`deprecated.removeIn` is the day the component may be removed, as `YYYY-MM-DD`.
 
 `name` is a closed enum, so an unknown component is rejected with the list of
 valid names. The manifest describes styling metadata, **not the full React

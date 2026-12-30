@@ -17,7 +17,12 @@ const entry: ComponentEntry = {
 
 describe("deprecated components", () => {
   it("keeps the deprecation through the schema and into the summary", () => {
-    const deprecated = { since: "0.6.0", replacement: "Button", note: "Same props." };
+    const deprecated = {
+      since: "0.6.0",
+      removeIn: "2027-06-30",
+      replacement: "Button",
+      note: "Same props.",
+    };
     const parsed = componentSchema.parse({ ...entry, deprecated });
 
     expect(parsed.deprecated).toEqual(deprecated);

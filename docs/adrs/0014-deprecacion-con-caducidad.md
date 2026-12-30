@@ -2,14 +2,20 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | **Propuesta** — analizada contra el código real, no programada |
+| Estado | Aceptada — implementación en curso |
 | Fecha | 2026-08-26 |
 | Autor | Guillermo Zevallos |
-| Decisores | Pendiente — la variante de enforcement exige decisión explícita del maintainer |
+| Decisores | Guillermo Zevallos — enforcement opt-in (2026-12-29) |
 | Relacionado | `RF-AR04`, D7 de `ADR-0011` (shape de deprecación); `ADR-0009` D1 y D3 (checkout sin build, `ds-ref`); contrato del tag `v1`; `packages/components/src/registry.ts`, `packages/audit` |
 
 > Este ADR registra una propuesta de evolución con su análisis de viabilidad.
-> Nada de lo descrito está construido.
+> Las notas de abajo dicen qué se construyó.
+
+> **Nota 2026-12-29 (parte 1).** `removeIn` existe en el tipo del registro y
+> llega al manifest sin cambios, como preveía el plan. Lo que el plan no
+> preveía: el servidor MCP descarta los campos que no conoce, así que su
+> esquema también lo declara. El formato de la fecha y la ventana de gracia los
+> valida el gate de la parte 2.
 
 ## Contexto: qué problema busca resolver
 
