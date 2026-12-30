@@ -217,7 +217,7 @@ jobs:
           # what this job wants: no cache, no package manager, just Node.
           package-manager-cache: false
 
-      # No `pnpm install`. The scanner is four dependency-free Node modules
+      # No `pnpm install`. The scanner is a few dependency-free Node modules
       # that import nothing outside `node:` and each other, so a checkout is
       # the whole install. That is a property worth keeping: it is why this
       # workflow cannot execute a consumer's lockfile.

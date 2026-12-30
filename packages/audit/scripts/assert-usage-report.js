@@ -1,7 +1,8 @@
 // Proves the fixture's report deep-equals the committed expected report
-// (RF-UAW12), in BOTH shapes: the base 5-key report (RF-AR05 "v1 consumer
-// keeps passing") and the additive 6-key report carrying
-// `deprecatedComponents` (RF-AR04), once an installed manifest is readable.
+// (RF-UAW12), in BOTH shapes: the base report and the additive one carrying
+// `deprecatedComponents` (RF-AR04), once an installed manifest is readable. A
+// third run plants the token manifest and checks the summary names the token
+// the installed version lacks (ADR-0015).
 // Plants a decoy DS import AND, for the second run, an installed manifest
 // inside `node_modules` at run time (`.gitignore:2` blocks committing
 // either), both removed in a `finally` — the visual gates' self-seeding
@@ -37,7 +38,7 @@ const PHANTOM_CONTENTS =
 // RF-AR04/D7: second self-seeded fixture (same node_modules tree, so
 // `removePhantomImport` covers its cleanup too). Marks `Dialog` (a real
 // must-find, imported by fixtures/consumer/src/app.tsx) deprecated so the
-// 6-key expectation's `deprecatedComponents` carries a non-trivial value.
+// second expectation's `deprecatedComponents` carries a non-trivial value.
 const installedManifestDir = path.join(phantomNodeModules, "@zevaui", "components", "dist");
 const installedManifestFile = path.join(installedManifestDir, "components.manifest.json");
 const INSTALLED_MANIFEST_CONTENTS = JSON.stringify({
@@ -48,6 +49,17 @@ const INSTALLED_MANIFEST_CONTENTS = JSON.stringify({
     { name: "Dialog", deprecated: { since: "1.4.0", replacement: "NewDialog" } },
   ],
 });
+
+const tokenManifestDir = path.join(phantomNodeModules, "@zevaui", "tokens", "dist");
+const TOKEN_MANIFEST_CONTENTS = JSON.stringify({
+  tokens: [{ cssVar: "--zui-color-text-primary" }, { cssVar: "--zui-radius-card" }],
+  primitives: [{ cssVar: "--zui-gray-50" }],
+});
+
+function plantTokenManifest() {
+  mkdirSync(tokenManifestDir, { recursive: true });
+  writeFileSync(path.join(tokenManifestDir, "tokens.manifest.json"), TOKEN_MANIFEST_CONTENTS);
+}
 
 function plantPhantomImport() {
   mkdirSync(phantomDir, { recursive: true });
@@ -78,12 +90,12 @@ function runEntry(stepSummaryPath) {
   });
 }
 
-// Extracted so `main()` can run it twice — once per shape — without
+// Extracted so `main()` can run it once per scenario without
 // duplicating the parse/freshness/deep-equal logic. Behaves exactly like the
 // single-shape version this replaces: sets `process.exitCode = 1` and
 // returns on any failure, leaving `main()` to check it after each call.
-/** @param {string} expectedPath */
-function runScenario(expectedPath) {
+/** @param {string} expectedPath @param {string} expectedUnknownTokens */
+function runScenario(expectedPath, expectedUnknownTokens) {
   const tempDir = mkdtempSync(path.join(tmpdir(), "zevaui-audit-gate-"));
   const stepSummaryPath = path.join(tempDir, "step-summary.md");
   writeFileSync(stepSummaryPath, "");
@@ -140,6 +152,13 @@ function runScenario(expectedPath) {
       process.exitCode = 1;
       return;
     }
+
+    const unknownTokensRow = `| unknown tokens | ${expectedUnknownTokens} |`;
+    if (!readFileSync(stepSummaryPath, "utf8").includes(unknownTokensRow)) {
+      console.error(`\n[${LABEL}] FAILED: the step summary has no row "${unknownTokensRow}".`);
+      process.exitCode = 1;
+      return;
+    }
   } finally {
     rmSync(tempDir, { recursive: true, force: true });
   }
@@ -149,24 +168,31 @@ function main() {
   plantPhantomImport();
 
   try {
-    // Scenario 1 (RF-AR05): no installed manifest yet — the exact 5-key
-    // shape, byte-identical to today. Must run BEFORE the manifest is
+    // Scenario 1 (RF-AR05): no installed manifest yet — no
+    // `deprecatedComponents`, and the tokens go unchecked. Must run BEFORE the manifest is
     // planted, or this would silently stop proving the omit-when-absent case.
-    runScenario(expectedReportPath);
+    runScenario(expectedReportPath, "_not checked_");
     if (process.exitCode) return;
 
     // Scenario 2 (RF-AR04): an installed manifest is now readable — the
-    // additive 6th key, `deprecatedComponents`, appears with the sorted
+    // additive key, `deprecatedComponents`, appears with the sorted
     // intersection of what the fixture consumer imports and what the
     // manifest marks deprecated.
     plantInstalledManifest();
-    runScenario(expectedInstalledReportPath);
+    runScenario(expectedInstalledReportPath, "_not checked_");
+    if (process.exitCode) return;
+
+    // Scenario 3 (ADR-0015 P1): the token manifest is readable too. The report
+    // does not change; the summary names what the installed version lacks.
+    plantTokenManifest();
+    runScenario(expectedInstalledReportPath, "--zui-color-renamed-away");
     if (process.exitCode) return;
 
     console.log(
       `\n[${LABEL}] PASSED: audit-usage.js reproduced the exact expected report for the ` +
         "fixture consumer in both shapes — every must-find present, every decoy and ceiling " +
-        "case absent, and deprecatedComponents additive in the installed-manifest scenario.",
+        "case absent, deprecatedComponents additive in the installed-manifest scenario, and the " +
+        "one token the planted manifest lacks named in the summary.",
     );
     process.exitCode = 0;
   } finally {

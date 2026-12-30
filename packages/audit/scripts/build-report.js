@@ -6,7 +6,7 @@
 // closed (null) when neither exists. The source is DECLARED alongside the
 // value — otherwise the cascade would lie by omission between an exact
 // "1.2.3" and a merely-declared "^1.2.0".
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 
 const DECLARED_FIELDS = ["dependencies", "devDependencies", "peerDependencies"];
@@ -110,13 +110,66 @@ export function resolveDeprecated({ consumerRoot, componentNames }) {
   return componentNames.filter((name) => deprecatedNames.has(name)).sort(byCodeUnit);
 }
 
+/**
+ * Where the token manifest can be, most direct first: declared by the consumer
+ * or hoisted, nested under the components package, or beside its real
+ * directory, which is where pnpm links a transitive dependency.
+ *
+ * @param {string} consumerRoot
+ * @returns {string[]}
+ */
+function tokenManifestPaths(consumerRoot) {
+  const scope = path.join(consumerRoot, "node_modules", "@zevaui");
+  const components = path.join(scope, "components");
+  const packageDirs = [
+    path.join(scope, "tokens"),
+    path.join(components, "node_modules", "@zevaui", "tokens"),
+  ];
+  try {
+    packageDirs.push(path.join(realpathSync(components), "..", "tokens"));
+  } catch {
+    // Not installed, so there is no real directory to look beside.
+  }
+  return packageDirs.map((dir) => path.join(dir, "dist", "tokens.manifest.json"));
+}
+
+/**
+ * The tokens a consumer references that its installed version does not have:
+ * a rename, a removal or a typo (ADR-0015 P1). Reads disk only.
+ *
+ * `null` means "could not check". A manifest missing either list counts as
+ * unreadable, because comparing against half of it would accuse real tokens.
+ *
+ * @param {{ consumerRoot: string, tokenNames: readonly string[] }} options
+ * @returns {string[] | null}
+ */
+export function resolveUnknownTokens({ consumerRoot, tokenNames }) {
+  const manifestPath = tokenManifestPaths(consumerRoot).find((candidate) => existsSync(candidate));
+  if (manifestPath === undefined) return null;
+
+  let manifest;
+  try {
+    manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(manifest?.tokens) || !Array.isArray(manifest.primitives)) return null;
+
+  const known = new Set(
+    [...manifest.tokens, ...manifest.primitives].map(
+      /** @param {{ cssVar?: unknown } | null} entry */ (entry) => entry?.cssVar,
+    ),
+  );
+  return tokenNames.filter((name) => !known.has(name)).sort(byCodeUnit);
+}
+
 // UTF-16 code-unit order, explicit. The default sort() happens to produce the
 // same order for strings, but as an accident of coercion rather than a stated
 // contract (Sonar S2871). NOT localeCompare: this array is deep-equalled
 // against a committed expected report, and localeCompare without an explicit
 // locale follows the runner's ICU — two honest runs could sort differently.
 /** @type {(a: string, b: string) => number} */
-function byCodeUnit(a, b) {
+export function byCodeUnit(a, b) {
   if (a < b) return -1;
   if (a > b) return 1;
   return 0;

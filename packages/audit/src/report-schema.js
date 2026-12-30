@@ -10,7 +10,7 @@ const COMPONENT_NAME_PATTERN = /^[A-Za-z_$][\w$]*$/;
 // the consumer's whole report. Still a closed charset with a length bound.
 export const TOKEN_PATTERN = /^--zui-[A-Za-z0-9_-]{1,64}$/;
 const DS_VERSION_SOURCES = new Set(["installed", "declared"]);
-const MAX_LIST_ENTRIES = 500;
+export const MAX_LIST_ENTRIES = 500;
 const MAX_FUTURE_SKEW_MS = 24 * 60 * 60 * 1000;
 
 const REQUIRED_KEYS = ["app", "dsVersion", "dsVersionSource", "components", "generatedAt"];

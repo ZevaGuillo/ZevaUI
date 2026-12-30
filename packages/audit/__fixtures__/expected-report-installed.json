@@ -14,5 +14,11 @@
   "generatedAt": "2026-01-01T00:00:00.000Z",
   "deprecatedComponents": [
     "Dialog"
+  ],
+  "tokens": [
+    "--zui-color-renamed-away",
+    "--zui-color-text-primary",
+    "--zui-gray-50",
+    "--zui-radius-card"
   ]
 }
