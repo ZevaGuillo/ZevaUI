@@ -113,7 +113,9 @@ over.
 
 The step summary carries a `skipped files` count. It names everything the walk
 could **not** read: symlinks (never followed), unreadable directories,
-non-file entries, files over 1 MB, and files that threw on read.
+non-file entries, files over 1 MB, and files that threw on read. Stylesheets
+(`.css`) are read too, for the design tokens they reference; the report does not
+carry those yet (ADR-0015).
 
 It deliberately does not count pruned directories (`node_modules`, `dist`,
 `.git`, …) or files outside the extension allowlist. Those are documented,

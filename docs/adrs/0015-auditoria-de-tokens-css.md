@@ -23,6 +23,10 @@
 > - El orden de despliegue tiene un paso previo: el deploy no corre migraciones
 >   y las consultas nombran cada columna de la vista, así que la `0002` debe
 >   aplicarse en producción **antes** de mergear la parte 1.
+> - El escáner (parte 2) reconoce solo `var(--zui-*)` en `.css` y en JS/TS. No
+>   ve `.scss`, la forma `bg-(--zui-*)` de Tailwind 4 ni nombres pasados a
+>   `getPropertyValue`. En JS/TS descarta un comentario solo cuando es seguro que
+>   lo es: ante la duda reporta el token de más.
 > - El manifest hoy tiene 158 tokens, no 44; el tope de 500 sigue sobrando.
 
 ## Contexto: qué problema busca resolver

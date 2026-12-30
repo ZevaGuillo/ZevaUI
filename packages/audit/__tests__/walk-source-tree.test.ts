@@ -176,6 +176,44 @@ describe("walkAndScan", () => {
     expect(walkAndScan("/repo", io).skipped).toEqual(["a.tsx"]);
   });
 
+  it("collects token references from stylesheets and source files, each name once", () => {
+    const io = fakeIo({
+      "/repo": [
+        { name: "a.css", kind: "file", contents: ".a { color: var(--zui-color-a); }" },
+        { name: "b.module.css", kind: "file", contents: ".b { gap: var(--zui-space-2); }" },
+        {
+          name: "c.tsx",
+          kind: "file",
+          contents: `${IMPORT_LINE}const c = "var(--zui-color-a) var(--zui-color-c)";`,
+        },
+        { name: "notes.md", kind: "file", contents: "var(--zui-color-docs)" },
+      ],
+    });
+
+    const { imports, tokenRefs, skipped } = walkAndScan("/repo", io);
+
+    expect([...tokenRefs].sort()).toEqual(["--zui-color-a", "--zui-color-c", "--zui-space-2"]);
+    expect(imports).toEqual([{ specifier: "@zevaui/components", names: ["Button"] }]);
+    expect(skipped).toEqual([]);
+  });
+
+  it("never reads a stylesheet as source code", () => {
+    const io = fakeIo({ "/repo": [{ name: "a.css", kind: "file", contents: IMPORT_LINE }] });
+
+    expect(walkAndScan("/repo", io).imports).toEqual([]);
+  });
+
+  it("names a stylesheet it could not read", () => {
+    const io = fakeIo({
+      "/repo": [
+        { name: "a.css", kind: "file" },
+        { name: "big.css", kind: "file", contents: "", size: 5 * 1024 * 1024 },
+      ],
+    });
+
+    expect(walkAndScan("/repo", io).skipped).toEqual(["a.css", "big.css"]);
+  });
+
   it("signals overflow rather than reporting a partial scan as a whole one", () => {
     const entries: FakeEntry[] = Array.from({ length: MAX_SCANNED_FILES + 1 }, (_, index) => ({
       name: `f${index}.tsx`,

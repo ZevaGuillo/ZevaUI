@@ -8,7 +8,7 @@ const COMPONENT_NAME_PATTERN = /^[A-Za-z_$][\w$]*$/;
 // Wider than any real token on purpose: a misspelled reference (wrong case, an
 // underscore) is what this field exists to surface, and refusing it would lose
 // the consumer's whole report. Still a closed charset with a length bound.
-const TOKEN_PATTERN = /^--zui-[A-Za-z0-9_-]{1,64}$/;
+export const TOKEN_PATTERN = /^--zui-[A-Za-z0-9_-]{1,64}$/;
 const DS_VERSION_SOURCES = new Set(["installed", "declared"]);
 const MAX_LIST_ENTRIES = 500;
 const MAX_FUTURE_SKEW_MS = 24 * 60 * 60 * 1000;
