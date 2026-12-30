@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isCrash, runNode } from "@zevaui/config/gate-harness";
 import { afterEach, describe, expect, it } from "vitest";
+import { validateReport } from "../src/report-schema.js";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const entryScriptPath = path.join(scriptDir, "..", "scripts", "audit-usage.js");
@@ -214,9 +215,9 @@ function writeConsumerImportingButtonAndDialog(workspaceRoot: string) {
 
 describe("deprecatedComponents wiring (RF-AR04, RF-AR05)", () => {
   // RF-AR05 scenario "v1 consumer keeps passing": with no installed manifest
-  // to read, the report must be byte-for-byte the same 5 keys as today —
-  // this is the explicit v1 byte-identical proof, run through the real CLI.
-  it("v1 byte-identical: omits deprecatedComponents entirely when no installed manifest exists", () => {
+  // to read, the key must be absent, not null. `tokens` needs no manifest, so
+  // it is always there (ADR-0015).
+  it("omits deprecatedComponents entirely when no installed manifest exists", () => {
     const workspaceRoot = makeWorkspace();
     writeConsumerImportingButtonAndDialog(workspaceRoot);
 
@@ -225,12 +226,12 @@ describe("deprecatedComponents wiring (RF-AR04, RF-AR05)", () => {
     expect(result.status).toBe(0);
     const report = JSON.parse(result.stdout);
     expect(Object.keys(report).sort()).toEqual(
-      ["app", "components", "dsVersion", "dsVersionSource", "generatedAt"].sort(),
+      ["app", "components", "dsVersion", "dsVersionSource", "generatedAt", "tokens"].sort(),
     );
     expect(report).not.toHaveProperty("deprecatedComponents");
   });
 
-  it("adds deprecatedComponents as the 6th key when the installed manifest marks a used component deprecated", () => {
+  it("adds deprecatedComponents when the installed manifest marks a used component deprecated", () => {
     const workspaceRoot = makeWorkspace();
     writeConsumerImportingButtonAndDialog(workspaceRoot);
     const manifestDir = path.join(workspaceRoot, "node_modules", "@zevaui", "components", "dist");
@@ -253,8 +254,65 @@ describe("deprecatedComponents wiring (RF-AR04, RF-AR05)", () => {
       "components",
       "generatedAt",
       "deprecatedComponents",
+      "tokens",
     ]);
     expect(report.deprecatedComponents).toEqual(["Dialog"]);
+  });
+});
+
+describe("tokens wiring (ADR-0015)", () => {
+  function auditStylesheet(css: string, manifest?: string) {
+    const workspaceRoot = makeWorkspace();
+    writeFileSync(
+      path.join(workspaceRoot, "package.json"),
+      JSON.stringify({ dependencies: { "@zevaui/components": "^1.0.0" } }),
+    );
+    writeFileSync(path.join(workspaceRoot, "a.css"), css);
+    if (manifest !== undefined) {
+      const dist = path.join(workspaceRoot, "node_modules", "@zevaui", "tokens", "dist");
+      mkdirSync(dist, { recursive: true });
+      writeFileSync(path.join(dist, "tokens.manifest.json"), manifest);
+    }
+    const summaryPath = path.join(workspaceRoot, "summary.md");
+    const result = runEntry(workspaceRoot, { AUDIT_APP: "web", GITHUB_STEP_SUMMARY: summaryPath });
+    expect(result.status).toBe(0);
+    const report = JSON.parse(result.stdout);
+    expect(validateReport(report)).toEqual({ valid: true });
+    return { report, stderr: result.stderr, summary: readFileSync(summaryPath, "utf8") };
+  }
+
+  it("reports the tokens in a stable order, and an empty list when there are none", () => {
+    const { report } = auditStylesheet("a { top: var(--zui-b); left: var(--zui-a) }");
+    expect(report.tokens).toEqual(["--zui-a", "--zui-b"]);
+    expect(auditStylesheet("a { top: 0 }").report.tokens).toEqual([]);
+  });
+
+  it("names the tokens the installed version lacks, in the summary and not in the report", () => {
+    const { report, summary } = auditStylesheet(
+      "a { top: var(--zui-gone); left: var(--zui-a); color: var(--zui-gray-50) }",
+      JSON.stringify({
+        tokens: [{ cssVar: "--zui-a" }],
+        primitives: [{ cssVar: "--zui-gray-50" }],
+      }),
+    );
+    expect(summary).toContain("| unknown tokens | --zui-gone |");
+    expect(report).not.toHaveProperty("unknownTokens");
+  });
+
+  it("says the tokens were not checked when there is no manifest, or it is corrupt", () => {
+    for (const manifest of [undefined, "{ not json"]) {
+      const { summary } = auditStylesheet("a { top: var(--zui-a) }", manifest);
+      expect(summary).toContain("| unknown tokens | _not checked_ |");
+    }
+  });
+
+  // The registry refuses a longer list, and with it the whole report.
+  it("omits the field, out loud, above the registry's limit", () => {
+    const css = Array.from({ length: 501 }, (_, i) => `a { top: var(--zui-t${i}) }`).join("\n");
+    const { report, stderr, summary } = auditStylesheet(css);
+    expect(report).not.toHaveProperty("tokens");
+    expect(stderr).toContain("501");
+    expect(summary).toContain("| tokens | 501 (over the limit of 500, not reported) |");
   });
 });
 
@@ -286,8 +344,8 @@ describe("step summary rendering", () => {
 
     const summary = readFileSync(summaryPath, "utf8");
     const rows = summary.split("\n").filter((line) => line.startsWith("|"));
-    // Header, separator, and exactly five data rows — no forged sixth.
-    expect(rows).toHaveLength(7);
+    // Header, separator, and exactly seven data rows — no forged eighth.
+    expect(rows).toHaveLength(9);
     expect(summary).not.toContain("| fake | row |");
   });
 
@@ -318,6 +376,6 @@ describe("step summary rendering", () => {
 
     const summary = readFileSync(summaryPath, "utf8");
     expect(summary).not.toContain("\r");
-    expect(summary.split(/\r\n|\r|\n/).filter((line) => line.startsWith("|"))).toHaveLength(7);
+    expect(summary.split(/\r\n|\r|\n/).filter((line) => line.startsWith("|"))).toHaveLength(9);
   });
 });

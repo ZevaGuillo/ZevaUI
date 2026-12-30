@@ -16,7 +16,7 @@ Source of truth for the design: `docs/adrs/0015-auditoria-de-tokens-css.md`.
 
 - [x] T1 — S1, S2, S5, export half of S6 — validator, migration, ingestion, API — inline — commit `feat(dashboard): store the design tokens a report references`
 - [x] T2 — S3 — token scanner, `scan-css.js`, walker — inline — branch `feat/audit-token-scanner`, commit `feat(audit): find the design tokens a consumer references`
-- [ ] T3 — S4 — `audit-usage`/`build-report` wiring, manifest cross-check, gate fixtures — inline — unblocked, see L4
+- [x] T3 — S4 — `audit-usage`/`build-report` wiring, manifest cross-check, gate fixtures — inline — branch `feat/audit-report-tokens`, commit `feat(audit): report the design tokens a consumer uses`
 - [ ] T4 — S6 — Panel — inline
 
 ## Log
@@ -28,3 +28,8 @@ Source of truth for the design: `docs/adrs/0015-auditoria-de-tokens-css.md`.
 - **L5** T2 evidence: RED on the missing module and 2 walker tests; GREEN 167 audit tests, gate fixtures unchanged. Differential run over 754 real files: `blankSource` and `scanSource` identical to `main`. Against a plain search over the repo, the only name not reported is inside a comment.
 - **L6** For T3: `walkAndScan` returns `tokenRefs` distinct but unsorted; sort it, and decide what to do above the validator's 500 entries, which would lose the whole report. Stylesheets now count toward the 20 000-file cap and the skipped count.
 - **L7** T2 native assessment: medium, review not due (`under_budget`).
+- **L8** (2026-12-29, user, verbatim, to merging #142 and starting part 3): "si dale". Merged as `be8bbd1`.
+- **L9** T3 evidence: RED 12 tests; GREEN 175 audit tests and three gate scenarios. Over 500 names the key is omitted, with a message. Unknown names go to the step summary only, since the registry refuses unknown keys.
+- **L10** The reusable workflow installs nothing, so the S4 cross-check always answers "not checked" there. For T4: decide whether the Panel compares stored tokens with the current manifest, which would catch renames without an install.
+- **L11** T3 native assessment: high (the workflow comment edit counts as shell source), so an independent verifier runs on this unit.
+- **L12** T3 independent verification: no blockers. One correction batch: a manifest entry without `cssVar` now means "not checked" instead of accusing real tokens, plus two wording fixes.

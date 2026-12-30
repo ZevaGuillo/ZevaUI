@@ -1,8 +1,13 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { buildReport, resolveDeprecated, resolveDsVersion } from "../scripts/build-report.js";
+import {
+  buildReport,
+  resolveDeprecated,
+  resolveDsVersion,
+  resolveUnknownTokens,
+} from "../scripts/build-report.js";
 
 let tempDirs: string[] = [];
 
@@ -185,5 +190,64 @@ describe("resolveDeprecated (RF-AR04, D7)", () => {
     expect(
       resolveDeprecated({ consumerRoot, componentNames: ["Button", "Dialog", "Zebra", "Alert"] }),
     ).toEqual(["Alert", "Dialog", "Zebra"]);
+  });
+});
+
+describe("resolveUnknownTokens (ADR-0015 P1)", () => {
+  const manifest = { tokens: [{ cssVar: "--zui-a" }], primitives: [{ cssVar: "--zui-gray-50" }] };
+  const tokenNames = ["--zui-gray-50", "--zui-z", "--zui-a", "--zui-b"];
+
+  function writeTokenManifest(packageDir: string, contents: unknown) {
+    mkdirSync(path.join(packageDir, "dist"), { recursive: true });
+    writeFileSync(path.join(packageDir, "dist", "tokens.manifest.json"), JSON.stringify(contents));
+  }
+
+  it("returns the sorted names that are neither tokens nor primitives", () => {
+    const consumerRoot = makeConsumerRoot();
+    writeTokenManifest(path.join(consumerRoot, "node_modules", "@zevaui", "tokens"), manifest);
+    expect(resolveUnknownTokens({ consumerRoot, tokenNames })).toEqual(["--zui-b", "--zui-z"]);
+    expect(resolveUnknownTokens({ consumerRoot, tokenNames: ["--zui-a"] })).toEqual([]);
+  });
+
+  it("finds the manifest nested under the components package", () => {
+    const consumerRoot = makeConsumerRoot();
+    const components = path.join(consumerRoot, "node_modules", "@zevaui", "components");
+    writeTokenManifest(path.join(components, "node_modules", "@zevaui", "tokens"), manifest);
+    expect(resolveUnknownTokens({ consumerRoot, tokenNames })).toEqual(["--zui-b", "--zui-z"]);
+  });
+
+  // pnpm links a transitive dependency next to the package's REAL directory,
+  // never under the link the consumer sees.
+  it("finds the manifest beside the components package in a pnpm store", () => {
+    const consumerRoot = makeConsumerRoot();
+    const scope = path.join(consumerRoot, "store", "node_modules", "@zevaui");
+    mkdirSync(path.join(scope, "components"), { recursive: true });
+    writeTokenManifest(path.join(scope, "tokens"), manifest);
+    mkdirSync(path.join(consumerRoot, "node_modules", "@zevaui"), { recursive: true });
+    // "junction" needs no elevation on Windows and is ignored elsewhere.
+    symlinkSync(
+      path.join(scope, "components"),
+      path.join(consumerRoot, "node_modules", "@zevaui", "components"),
+      "junction",
+    );
+    expect(resolveUnknownTokens({ consumerRoot, tokenNames })).toEqual(["--zui-b", "--zui-z"]);
+  });
+
+  // Without both lists and every name, a real token would be called unknown.
+  it("returns null when the manifest is absent or not the shape it should be", () => {
+    expect(resolveUnknownTokens({ consumerRoot: makeConsumerRoot(), tokenNames })).toBeNull();
+    for (const contents of [
+      null,
+      {},
+      { tokens: manifest.tokens },
+      { tokens: 1, primitives: 2 },
+      { tokens: [], primitives: [] },
+      { ...manifest, tokens: [{ name: "a" }] },
+      { ...manifest, tokens: [null] },
+    ]) {
+      const consumerRoot = makeConsumerRoot();
+      writeTokenManifest(path.join(consumerRoot, "node_modules", "@zevaui", "tokens"), contents);
+      expect(resolveUnknownTokens({ consumerRoot, tokenNames })).toBeNull();
+    }
   });
 });

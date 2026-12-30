@@ -11,5 +11,11 @@
     "Menu",
     "Tooltip"
   ],
-  "generatedAt": "2026-01-01T00:00:00.000Z"
+  "generatedAt": "2026-01-01T00:00:00.000Z",
+  "tokens": [
+    "--zui-color-renamed-away",
+    "--zui-color-text-primary",
+    "--zui-gray-50",
+    "--zui-radius-card"
+  ]
 }

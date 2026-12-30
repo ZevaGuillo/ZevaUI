@@ -8,7 +8,14 @@
 // passing workflow_call inputs through as step-level `env:`.
 import { appendFileSync } from "node:fs";
 import path from "node:path";
-import { buildReport, resolveDeprecated, resolveDsVersion } from "./build-report.js";
+import { MAX_LIST_ENTRIES } from "../src/report-schema.js";
+import {
+  buildReport,
+  byCodeUnit,
+  resolveDeprecated,
+  resolveDsVersion,
+  resolveUnknownTokens,
+} from "./build-report.js";
 import { MAX_SCANNED_FILES, walkAndScan } from "./walk-source-tree.js";
 
 /**
@@ -46,21 +53,49 @@ function cell(value) {
     .replaceAll("|", "\\|");
 }
 
+// Enough to act on. The whole list would bury the rows after it.
+const MAX_NAMES_IN_CELL = 50;
+
+/** @param {string[]} names */
+function namesCell(names) {
+  if (names.length === 0) return "_none_";
+  const rest = names.length - MAX_NAMES_IN_CELL;
+  const shown = names.slice(0, MAX_NAMES_IN_CELL).join(", ");
+  return rest > 0 ? `${shown} and ${rest} more` : shown;
+}
+
 /**
  * @param {import("./build-report.js").UsageReport} report
  * @param {string[]} skipped
+ * @param {{ names: string[], unknown: string[] | null }} tokens
  */
-function renderStepSummary(report, skipped) {
+function renderStepSummary(report, skipped, tokens) {
   const componentsCell = report.components.length === 0 ? "_none_" : report.components.join(", ");
+  const tokensCell = fitsReport(tokens.names)
+    ? namesCell(tokens.names)
+    : `${tokens.names.length} (over the limit of ${MAX_LIST_ENTRIES}, not reported)`;
+  const unknownCell = tokens.unknown === null ? "_not checked_" : namesCell(tokens.unknown);
   return (
     "\n### DS usage audit\n\n" +
     "| Field | Value |\n|---|---|\n" +
     `| app | ${cell(report.app)} |\n` +
     `| dsVersion | ${cell(report.dsVersion)} (${cell(report.dsVersionSource)}) |\n` +
     `| components | ${cell(componentsCell)} |\n` +
+    `| tokens | ${tokensCell} |\n` +
+    `| unknown tokens | ${unknownCell} |\n` +
     `| generatedAt | ${cell(report.generatedAt)} |\n` +
     `| skipped files | ${skipped.length} |\n`
   );
+}
+
+/**
+ * The registry refuses a longer list and the whole report with it, and a
+ * truncated one would pass for complete. Above the limit the key is omitted.
+ *
+ * @param {string[]} tokenNames
+ */
+function fitsReport(tokenNames) {
+  return tokenNames.length <= MAX_LIST_ENTRIES;
 }
 
 // GitHub Actions passes an omitted `workflow_call` input through as an EMPTY
@@ -127,7 +162,7 @@ function main() {
 
   // D10: a repo too large to finish exits 1 rather than reporting a partial
   // truth as a whole one. The walk signals it; the message belongs here.
-  const { imports, skipped, overflowed } = walkAndScan(consumerRoot);
+  const { imports, tokenRefs, skipped, overflowed } = walkAndScan(consumerRoot);
   if (overflowed) {
     fail(
       `scanned more than ${MAX_SCANNED_FILES} files without finishing — refusing to report ` +
@@ -150,7 +185,12 @@ function main() {
     consumerRoot,
     componentNames: report.components,
   });
-  const finalReport = deprecatedComponents === null ? report : { ...report, deprecatedComponents };
+  const tokenNames = tokenRefs.sort(byCodeUnit);
+  const finalReport = {
+    ...report,
+    ...(deprecatedComponents === null ? {} : { deprecatedComponents }),
+    ...(fitsReport(tokenNames) ? { tokens: tokenNames } : {}),
+  };
 
   console.log(JSON.stringify(finalReport, null, 2));
 
@@ -161,10 +201,19 @@ function main() {
     );
   }
 
+  if (!fitsReport(tokenNames)) {
+    console.error(
+      `[audit-usage] ${tokenNames.length} distinct tokens is over the registry's limit of ` +
+        `${MAX_LIST_ENTRIES}; the report omits them`,
+    );
+  }
+
   if (process.env.GITHUB_STEP_SUMMARY) {
-    appendFileSync(process.env.GITHUB_STEP_SUMMARY, renderStepSummary(report, skipped), {
-      flag: "a",
-    });
+    // Names missing from the installed version stay out of the report: they are
+    // for whoever reads this run, and the registry refuses keys it does not know.
+    const unknown = resolveUnknownTokens({ consumerRoot, tokenNames });
+    const summary = renderStepSummary(report, skipped, { names: tokenNames, unknown });
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary, { flag: "a" });
   }
 }
 

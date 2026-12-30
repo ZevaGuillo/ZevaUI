@@ -1,6 +1,6 @@
 # @zevaui/audit
 
-Reports which ZevaUI components an app actually imports, and at which design-system
+Reports which ZevaUI components and design tokens an app actually uses, and at which design-system
 version, so "who uses what" is a CI artifact instead of a guess.
 
 Private and unpublished. Consumers do not install it — they call the reusable
@@ -78,7 +78,8 @@ jobs:
   "dsVersion": "1.2.3",
   "dsVersionSource": "installed",
   "components": ["Alert", "Button", "Card"],
-  "generatedAt": "2026-01-01T00:00:00.000Z"
+  "generatedAt": "2026-01-01T00:00:00.000Z",
+  "tokens": ["--zui-color-text-primary", "--zui-radius-card"]
 }
 ```
 
@@ -88,6 +89,20 @@ your `package.json` second — and without the source, an exact `"1.2.3"` and a
 merely-declared `"^1.2.0"` would be indistinguishable. When neither exists the
 run fails rather than reporting a guessed version, because a false audit signal
 is worse than a missing one.
+
+`tokens` lists every design token referenced through `var(--zui-*)`, whether or
+not it exists. Names longer than 64 characters after `--zui-` are ignored. An empty list means none were found. The key is absent when there
+are more than 500, the most the registry accepts.
+
+### Unknown tokens
+
+The step summary has an `unknown tokens` row: names your code references that
+the installed version does not have, because of a rename, a removal or a typo.
+
+**It needs your dependencies installed.** The check reads the token manifest from
+`node_modules`, and the reusable workflow installs nothing, so there the row says
+`not checked`. Run the scanner by hand after an install to get it (see
+[Local development](#local-development)).
 
 ## What it detects, and what it does not
 
@@ -105,6 +120,10 @@ by accident:
 - any subpath beyond the three declared exports — `./styles.css` and
   `./components.manifest.json` carry zero components and must never phantom
 
+Tokens are found in `.css` files and in JS/TS strings and template literals.
+**Not** detected: `.scss`, names built at run time (`` `var(--zui-${name})` ``),
+Tailwind 4's `bg-(--zui-*)`, and names passed to `getPropertyValue`.
+
 If your app reaches components through a re-export barrel, this report will
 undercount you. That gap is real, named here and in ADR-0009, and not papered
 over.
@@ -113,9 +132,7 @@ over.
 
 The step summary carries a `skipped files` count. It names everything the walk
 could **not** read: symlinks (never followed), unreadable directories,
-non-file entries, files over 1 MB, and files that threw on read. Stylesheets
-(`.css`) are read too, for the design tokens they reference; the report does not
-carry those yet (ADR-0015).
+non-file entries, files over 1 MB, and files that threw on read.
 
 It deliberately does not count pruned directories (`node_modules`, `dist`,
 `.git`, …) or files outside the extension allowlist. Those are documented,

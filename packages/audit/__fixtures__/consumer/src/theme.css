@@ -1,0 +1,9 @@
+/* Token must-finds: a plain reference, and one whose name the design system
+   no longer has. The one inside this comment is a decoy:
+   var(--zui-color-in-a-comment) */
+.panel {
+  color: var(--zui-color-text-primary);
+  border-color: var(--zui-color-renamed-away, transparent);
+  /* A declaration is not a reference. */
+  --zui-color-only-declared: red;
+}
