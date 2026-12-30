@@ -11,6 +11,8 @@
 // Specifier match is exact equality, never a prefix: `@zevaui/components`
 // exposes `./styles.css`/`./components.manifest.json` as real subpath
 // exports carrying zero components (verified) — `startsWith` would phantom.
+import { collectTokenRefs } from "./token-refs.js";
+
 export const TRACKED_SPECIFIERS = new Set(["@zevaui/components", "@zevaui/tokens"]);
 
 // Keywords after which `/` opens a regex, not a division — the standard
@@ -218,8 +220,8 @@ function endOfWord(source, i) {
 }
 
 /**
- * Consumes one token of ordinary (non-template-text) code at `i`: a comment,
- * string, template open, regex literal, or plain character — updating
+ * Consumes one token of ordinary (non-template-text, non-comment) code at `i`:
+ * a string, template open, regex literal, or plain character — updating
  * `prevToken`, the regex-vs-division context the next `/` will be judged by.
  *
  * @param {string} source
@@ -230,9 +232,6 @@ function endOfWord(source, i) {
  * @returns {{ next: number, prevToken: string }}
  */
 function consumeCodeToken(source, out, i, stack, prevToken) {
-  const commentEnd = consumeComment(source, out, i);
-  if (commentEnd !== -1) return { next: commentEnd, prevToken };
-
   const ch = source[i];
   if (ch === '"' || ch === "'") {
     return { next: consumeQuotedString(source, out, i), prevToken: ch };
@@ -258,13 +257,15 @@ function consumeCodeToken(source, out, i, stack, prevToken) {
 
 /**
  * @param {string} source
- * @returns {string} same length and line count, literals blanked in place
+ * @returns {{ blanked: string, comments: Array<[from: number, to: number]> }}
  */
-export function blankSource(source) {
+function lexSource(source) {
   const n = source.length;
   const out = source.split("");
   /** @type {TemplateStack} */
   const stack = [];
+  /** @type {Array<[from: number, to: number]>} */
+  const comments = [];
   let prevToken = "";
   let i = 0;
 
@@ -273,12 +274,61 @@ export function blankSource(source) {
       i = consumeTemplateText(source, out, i, stack);
       continue;
     }
+    const commentEnd = consumeComment(source, out, i);
+    if (commentEnd !== -1) {
+      comments.push([i, commentEnd]);
+      i = commentEnd;
+      continue;
+    }
     const step = consumeCodeToken(source, out, i, stack, prevToken);
     prevToken = step.prevToken;
     i = step.next;
   }
 
-  return out.join("");
+  return { blanked: out.join(""), comments };
+}
+
+/**
+ * @param {string} source
+ * @returns {string} same length and line count, literals blanked in place
+ */
+export function blankSource(source) {
+  return lexSource(source).blanked;
+}
+
+/**
+ * Whether a comment the lexer found is safe to discard.
+ *
+ * The lexer does not know JSX text, so the apostrophe in `<p>Don't</p>` opens
+ * a string and turns what follows inside out: `accept='image/*'` or an
+ * `https://` then looks like a comment and would hide every reference after
+ * it. Those openers follow a character real comments rarely do. Doubt keeps
+ * the text, for the reason given at REGEX_CONTEXT_KEYWORDS: reporting a
+ * commented-out token is noticed, losing a used one is not.
+ *
+ * @param {string} source
+ * @param {number} from
+ * @param {number} to
+ */
+function isCertainComment(source, from, to) {
+  if (from > 0 && /[\w:.*@"'`]/.test(source[from - 1])) return false;
+  return source[from + 1] === "/" || source.slice(from + 2, to).endsWith("*/");
+}
+
+/**
+ * The distinct design tokens a source file references. Unlike imports, these
+ * live INSIDE strings and template literals, so only comments are discarded.
+ *
+ * @param {string} source
+ * @returns {string[]}
+ */
+export function scanSourceTokens(source) {
+  if (!source.includes("--zui-")) return [];
+  const out = source.split("");
+  for (const [from, to] of lexSource(source).comments) {
+    if (isCertainComment(source, from, to)) blankRange(out, from, to);
+  }
+  return collectTokenRefs(out.join(""));
 }
 
 // The whole import clause, anchored at the `import` keyword and ending at

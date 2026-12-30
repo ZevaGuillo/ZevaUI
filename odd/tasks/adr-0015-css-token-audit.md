@@ -15,8 +15,8 @@ Source of truth for the design: `docs/adrs/0015-auditoria-de-tokens-css.md`.
 ## Tasks
 
 - [x] T1 — S1, S2, S5, export half of S6 — validator, migration, ingestion, API — inline — commit `feat(dashboard): store the design tokens a report references`
-- [ ] T2 — S3 — token scanner, `scan-css.js`, walker — inline
-- [ ] T3 — S4 — `audit-usage`/`build-report` wiring, manifest cross-check, gate fixtures — inline — blocked until T1 and migration 0002 are live in production (S5)
+- [x] T2 — S3 — token scanner, `scan-css.js`, walker — inline — branch `feat/audit-token-scanner`, commit `feat(audit): find the design tokens a consumer references`
+- [ ] T3 — S4 — `audit-usage`/`build-report` wiring, manifest cross-check, gate fixtures — inline — unblocked, see L4
 - [ ] T4 — S6 — Panel — inline
 
 ## Log
@@ -24,3 +24,7 @@ Source of truth for the design: `docs/adrs/0015-auditoria-de-tokens-css.md`.
 - **L1** (2026-12-25, user, verbatim): "completemos las features". (2026-12-26, to merging #140 and starting this ADR, with the migration written and tested locally and production untouched): "si dale".
 - **L2** T1 evidence: RED 3 in audit, 6 in the dashboard plus the missing migration file; GREEN after. Against an embedded Postgres (PGlite) through the real runner: 0002 applies over 0000 and 0001 with a stored row, a second run applies nothing, the old row reads `null`, the previous code's insert still works, and the values and the empty list round-trip. The new queries fail before 0002 (`column "tokens" does not exist`), hence the order in S5.
 - **L3** For T2: the scanner must drop names the validator refuses (over 64 chars) and match underscores, or one odd reference loses the whole report.
+- **L4** (2026-12-29) The user applied migration 0002 to production and asked: "ya corrí la migración, mergea el #141". Merged as `6138055`; the production API returns `tokens: null` for the stored row, so S5 is met and T3 is unblocked. Then: "si dale, arranca con la parte 2".
+- **L5** T2 evidence: RED on the missing module and 2 walker tests; GREEN 167 audit tests, gate fixtures unchanged. Differential run over 754 real files: `blankSource` and `scanSource` identical to `main`. Against a plain search over the repo, the only name not reported is inside a comment.
+- **L6** For T3: `walkAndScan` returns `tokenRefs` distinct but unsorted; sort it, and decide what to do above the validator's 500 entries, which would lose the whole report. Stylesheets now count toward the 20 000-file cap and the skipped count.
+- **L7** T2 native assessment: medium, review not due (`under_budget`).

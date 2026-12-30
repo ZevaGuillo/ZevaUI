@@ -17,7 +17,8 @@
 // the machines this repo is developed on.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { scanSource } from "./scan-source.js";
+import { scanCss } from "./scan-css.js";
+import { scanSource, scanSourceTokens } from "./scan-source.js";
 
 // The directory the reusable workflow checks THIS design system out into,
 // inside the consumer's own workspace. The name is a contract between
@@ -40,7 +41,8 @@ const PRUNED_DIRS = new Set([
   "storybook-static",
   WORKFLOW_DS_CHECKOUT_DIR,
 ]);
-const ALLOWED_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"]);
+const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"]);
+const STYLESHEET_EXTENSIONS = new Set([".css"]);
 
 export const MAX_FILE_BYTES = 1 * 1024 * 1024;
 export const MAX_SCANNED_FILES = 20000;
@@ -71,6 +73,7 @@ const nodeIo = { readdirSync, statSync, readFileSync };
  *
  * @typedef {object} WalkState
  * @property {import("./scan-source.js").ScannedImport[]} imports
+ * @property {Set<string>} tokenRefs
  * @property {string[]} skipped
  * @property {string[]} stack
  * @property {number} scannedCount
@@ -78,8 +81,8 @@ const nodeIo = { readdirSync, statSync, readFileSync };
  */
 
 /**
- * Scans one allowlisted file into `state.imports`, or names it in
- * `state.skipped` when it is oversized or throws on stat/read.
+ * Scans one allowlisted file into `state.imports` and `state.tokenRefs`, or
+ * names it in `state.skipped` when it is oversized or throws on stat/read.
  *
  * @param {SourceTreeIo} io
  * @param {string} fullPath
@@ -92,7 +95,11 @@ function scanFileOrSkip(io, fullPath, relativePath, state) {
       state.skipped.push(relativePath);
       return;
     }
-    state.imports.push(...scanSource(io.readFileSync(fullPath, "utf8")));
+    const contents = io.readFileSync(fullPath, "utf8");
+    const isStylesheet = STYLESHEET_EXTENSIONS.has(path.extname(fullPath));
+    if (!isStylesheet) state.imports.push(...scanSource(contents));
+    const tokens = isStylesheet ? scanCss(contents) : scanSourceTokens(contents);
+    for (const token of tokens) state.tokenRefs.add(token);
   } catch {
     state.skipped.push(relativePath);
   }
@@ -125,7 +132,8 @@ function visitEntry(io, consumerRoot, fullPath, entry, state) {
     state.skipped.push(relativePath);
     return;
   }
-  if (!ALLOWED_EXTENSIONS.has(path.extname(entry.name))) return;
+  const extension = path.extname(entry.name);
+  if (!SOURCE_EXTENSIONS.has(extension) && !STYLESHEET_EXTENSIONS.has(extension)) return;
 
   state.scannedCount += 1;
   if (state.scannedCount > MAX_SCANNED_FILES) {
@@ -162,9 +170,11 @@ function visitDirectory(io, consumerRoot, dir, state) {
 }
 
 /**
- * Walks `consumerRoot` and scans every allowlisted source file.
+ * Walks `consumerRoot` and scans every allowlisted source file and
+ * stylesheet.
  *
- * Returns `{ imports, skipped, overflowed }`.
+ * Returns `{ imports, tokenRefs, skipped, overflowed }`. `tokenRefs` holds each
+ * design token once, in no promised order.
  *
  * `skipped` names everything the walk could NOT read: symlinks (never
  * followed), unreadable directories, non-file entries, files over the size
@@ -183,6 +193,7 @@ export function walkAndScan(consumerRoot, io = nodeIo) {
   /** @type {WalkState} */
   const state = {
     imports: [],
+    tokenRefs: new Set(),
     skipped: [],
     stack: [consumerRoot],
     scannedCount: 0,
@@ -198,5 +209,10 @@ export function walkAndScan(consumerRoot, io = nodeIo) {
     visitDirectory(io, consumerRoot, dir, state);
   }
 
-  return { imports: state.imports, skipped: state.skipped, overflowed: state.overflowed };
+  return {
+    imports: state.imports,
+    tokenRefs: [...state.tokenRefs],
+    skipped: state.skipped,
+    overflowed: state.overflowed,
+  };
 }
