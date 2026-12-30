@@ -5,12 +5,16 @@
 const APP_PATTERN = /^[A-Za-z0-9._\-/]{1,100}$/;
 const DS_VERSION_PATTERN = /^[A-Za-z0-9._\-^~+]{1,64}$/;
 const COMPONENT_NAME_PATTERN = /^[A-Za-z_$][\w$]*$/;
+// Wider than any real token on purpose: a misspelled reference (wrong case, an
+// underscore) is what this field exists to surface, and refusing it would lose
+// the consumer's whole report. Still a closed charset with a length bound.
+const TOKEN_PATTERN = /^--zui-[A-Za-z0-9_-]{1,64}$/;
 const DS_VERSION_SOURCES = new Set(["installed", "declared"]);
 const MAX_LIST_ENTRIES = 500;
 const MAX_FUTURE_SKEW_MS = 24 * 60 * 60 * 1000;
 
 const REQUIRED_KEYS = ["app", "dsVersion", "dsVersionSource", "components", "generatedAt"];
-const ALLOWED_KEYS = new Set([...REQUIRED_KEYS, "deprecatedComponents"]);
+const ALLOWED_KEYS = new Set([...REQUIRED_KEYS, "deprecatedComponents", "tokens"]);
 
 /** @typedef {{ valid: true }} ValidReport */
 /** @typedef {{ valid: false, field: string, message: string }} InvalidReport */
@@ -21,14 +25,20 @@ function invalid(field, message) {
   return { valid: false, field, message };
 }
 
-/** @param {unknown} names @param {string} field @returns {InvalidReport | null} */
-function validateComponentList(names, field) {
+/**
+ * @param {unknown} names
+ * @param {string} field
+ * @param {RegExp} pattern
+ * @param {string} kind
+ * @returns {InvalidReport | null}
+ */
+function validateNameList(names, field, pattern, kind) {
   if (!Array.isArray(names)) return invalid(field, `${field} must be an array`);
   if (names.length > MAX_LIST_ENTRIES)
     return invalid(field, `${field} exceeds ${MAX_LIST_ENTRIES} entries`);
   for (const name of names) {
-    if (typeof name !== "string" || !COMPONENT_NAME_PATTERN.test(name)) {
-      return invalid(field, `${field} contains an invalid component name`);
+    if (typeof name !== "string" || !pattern.test(name)) {
+      return invalid(field, `${field} contains an invalid ${kind} name`);
     }
   }
   return null;
@@ -64,7 +74,12 @@ export function validateReport(value) {
     return invalid("dsVersionSource", 'dsVersionSource must be "installed" or "declared"');
   }
 
-  const componentsError = validateComponentList(report.components, "components");
+  const componentsError = validateNameList(
+    report.components,
+    "components",
+    COMPONENT_NAME_PATTERN,
+    "component",
+  );
   if (componentsError) return componentsError;
 
   if (typeof report.generatedAt !== "string") {
@@ -79,11 +94,17 @@ export function validateReport(value) {
   }
 
   if ("deprecatedComponents" in report) {
-    const deprecatedError = validateComponentList(
+    const deprecatedError = validateNameList(
       report.deprecatedComponents,
       "deprecatedComponents",
+      COMPONENT_NAME_PATTERN,
+      "component",
     );
     if (deprecatedError) return deprecatedError;
+  }
+  if ("tokens" in report) {
+    const tokensError = validateNameList(report.tokens, "tokens", TOKEN_PATTERN, "token");
+    if (tokensError) return tokensError;
   }
 
   return { valid: true };

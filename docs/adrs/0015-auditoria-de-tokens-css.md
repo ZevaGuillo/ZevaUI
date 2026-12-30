@@ -2,14 +2,28 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | **Propuesta** — analizada contra el código real, no programada |
+| Estado | Aceptada — implementación en curso |
 | Fecha | 2026-08-26 |
 | Autor | Guillermo Zevallos |
-| Decisores | Pendiente — se decidirá al programar la implementación |
+| Decisores | Guillermo Zevallos |
 | Relacionado | `ADR-0009` (escáner y reusable workflow); `ADR-0011` (registro, D5, RF-AR05/AR07); `packages/tokens` (Style Dictionary, `tokens.manifest.json`); `packages/audit` |
 
 > Este ADR registra una propuesta de evolución con su análisis de viabilidad.
 > Nada de lo descrito está construido.
+
+> **Nota 2026-12-26.** La implementación empezó por el registro (parte 1).
+> Cambios frente al texto de abajo:
+>
+> - El patrón de token admite mayúsculas y guion bajo:
+>   `/^--zui-[A-Za-z0-9_-]{1,64}$/`. Con el patrón propuesto, una referencia mal
+>   escrita haría rechazar el reporte completo, cuando es justo lo que se busca.
+> - `schemaVersion` queda en `3` siempre que el reporte trae `tokens`, con o sin
+>   `deprecatedComponents`.
+> - La API y `export:registry` sí necesitaron cambios para exponer el campo.
+> - El orden de despliegue tiene un paso previo: el deploy no corre migraciones
+>   y las consultas nombran cada columna de la vista, así que la `0002` debe
+>   aplicarse en producción **antes** de mergear la parte 1.
+> - El manifest hoy tiene 158 tokens, no 44; el tope de 500 sigue sobrando.
 
 ## Contexto: qué problema busca resolver
 

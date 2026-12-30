@@ -21,6 +21,7 @@ const report = (
   dsVersionSource: "installed",
   components: ["Button"],
   deprecatedComponents: null,
+  tokens: null,
   generatedAt: "2026-10-01T10:00:00.000Z",
   ...overrides,
 });

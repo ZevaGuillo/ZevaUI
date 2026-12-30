@@ -55,6 +55,17 @@ shape over a lazy `pg` Pool, and the pipeline takes its DB operations as
 injected dependencies. If a test you are writing needs a live database,
 first check whether it is really testing this app or testing drizzle.
 
+## Migrations
+
+A deploy does not run migrations. The queries name every column of
+`report_latest`, so code that knows a new column fails against a database that
+does not have it: the Panel and every `/api/v1/reports` route.
+
+**Run `pnpm db:migrate` against production before merging a change that adds a
+migration.** Write migrations so the code already deployed keeps working on the
+new schema; `drizzle/0002_tokens.sql` is an example. Check where `DATABASE_URL`
+points first: `db:migrate:local` uses whatever `.env.local` holds.
+
 ## Environment
 
 | Variable | Purpose |

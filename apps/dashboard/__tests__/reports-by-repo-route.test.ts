@@ -12,6 +12,7 @@ const rows = [
     dsVersionSource: "installed",
     components: ["Button"],
     deprecatedComponents: [],
+    tokens: null,
     generatedAt: "2026-01-01T00:00:00.000Z",
   },
 ];
@@ -40,6 +41,7 @@ describe("GET /api/v1/reports/{owner}/{repo} (D4, task 4.0)", () => {
         dsVersionSource: "installed",
         components: ["Button"],
         deprecatedComponents: [],
+        tokens: null,
         generatedAt: "2026-01-01T00:00:00.000Z",
       },
     ]);
