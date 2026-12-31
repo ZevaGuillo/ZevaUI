@@ -26,7 +26,7 @@ function annotate(level, message) {
   const line = message.replace(/[\r\n]+/g, " ");
   console.log(`::${level}::[deprecations] ${line.replaceAll("%", "%25")}`);
   if (process.env.GITHUB_STEP_SUMMARY) {
-    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n> **Deprecated component**: ${line}\n`);
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n> **Deprecations**: ${line}\n`);
   }
 }
 

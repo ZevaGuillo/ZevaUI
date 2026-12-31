@@ -99,6 +99,17 @@ on:
         required: false
         type: string
         default: ""
+      enforce-deprecations:
+        description: >-
+          Fail this job when the app uses a component whose removal date has
+          passed. Off by default: the job then only warns.
+
+          The dates come from the design system at `ds-ref`, so on `main` a new
+          deprecation reaches you without a change of your own. Pin `ds-ref` to
+          a commit when you turn this on.
+        required: false
+        type: boolean
+        default: false
 
 # THERE IS DELIBERATELY NO `permissions:` BLOCK HERE. Do not add one.
 #
@@ -309,3 +320,19 @@ jobs:
           REGISTRY_OIDC_TOKEN: ${{ steps.registry-token.outputs.result }}
           REGISTRY_REPORT_PATH: ds-usage-report.json
         run: node .zevaui-audit/packages/audit/scripts/submit-report.js
+
+      # Last, so that a failure here costs the caller neither the artifact nor
+      # the submission. `ds-ref` can point at a revision older than this check:
+      # that is silent for a caller who did not ask for it, and an error for
+      # one who did.
+      - name: Check deprecated components
+        env:
+          ENFORCE_DEPRECATIONS: ${{ inputs.enforce-deprecations }}
+          DS_REF: ${{ inputs.ds-ref }}
+        run: |
+          if [ -f .zevaui-audit/packages/audit/deprecations.json ]; then
+            node .zevaui-audit/packages/audit/scripts/assert-deprecations.js ds-usage-report.json
+          elif [ "$ENFORCE_DEPRECATIONS" = "true" ]; then
+            echo "::error::enforce-deprecations needs a newer ds-ref: this one has no deprecation check."
+            exit 1
+          fi

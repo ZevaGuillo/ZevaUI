@@ -324,5 +324,7 @@ jobs:
     with:
       app: zevaui-theme-editor
       working-directory: apps/theme-editor
+      # We hold our own app to the dates we give everyone else (ADR-0014).
+      enforce-deprecations: true
       # Same reason as `audit-self`: run the scanner under review, not main's.
       ds-ref: ${{ github.event.pull_request.head.sha || github.sha }}
