@@ -1,5 +1,16 @@
 # @zevaui/constraints
 
+## 1.1.0
+
+### Minor Changes
+
+- ed41d54: Add `proposeTheme()`, which derives a full color theme from one brand color. The brand color is kept exactly as given, everything else is moved only as far as the contrast contract requires, and the result reports each adjustment. Its `warnings` cover the pairs `validateTheme` does not check, such as inverse text on the accent.
+- c1b19a7: Added two helpers for interfaces that edit a theme by hand. `uncoveredPairWarnings(theme)` returns the low-contrast pairs `validateTheme()` does not check, for any theme and not only a fresh proposal. `toHex(color)` spells any readable color as six-digit hex, or returns `undefined`.
+
+### Patch Changes
+
+- c6462c1: `proposeTheme()` now clears each contrast floor after 8-bit rounding too. Colors solved to sit exactly on a floor could render just below it, such as a 4.5:1 link measuring 4.49:1 in the browser.
+
 ## 1.0.1
 
 ### Patch Changes

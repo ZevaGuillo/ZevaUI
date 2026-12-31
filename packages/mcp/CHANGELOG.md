@@ -1,5 +1,22 @@
 # @zevaui/mcp
 
+## 0.3.0
+
+### Minor Changes
+
+- 9950840: A deprecated component can now carry `removeIn`, the day it may be removed (`YYYY-MM-DD`). It appears in `components.manifest.json` and in the MCP server's component tools. No component is deprecated yet.
+- 0b0ac22: Add the `list_components` and `get_component` tools. Agents can now discover every component `@zevaui/components` ships, along with its variants, slots, class names and tokens. The server now depends on `@zevaui/components`, so installing it also installs that package and its React peers; no React code is loaded at runtime.
+- 21f3574: Add the `propose_theme` tool: give it a brand color and it returns a full, validated color theme, the tokens it had to adjust and warnings about the pairs validation does not cover.
+
+### Patch Changes
+
+- Updated dependencies [9950840]
+- Updated dependencies [ed41d54]
+- Updated dependencies [c6462c1]
+- Updated dependencies [c1b19a7]
+  - @zevaui/components@0.6.0
+  - @zevaui/constraints@1.1.0
+
 ## 0.2.4
 
 ### Patch Changes
