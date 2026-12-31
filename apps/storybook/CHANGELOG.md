@@ -1,5 +1,12 @@
 # @zevaui/storybook
 
+## 0.0.9
+
+### Patch Changes
+
+- Updated dependencies [9950840]
+  - @zevaui/components@0.6.0
+
 ## 0.0.8
 
 ### Patch Changes
