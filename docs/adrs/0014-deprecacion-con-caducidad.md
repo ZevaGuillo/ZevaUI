@@ -16,6 +16,17 @@
 > preveía: el servidor MCP descarta los campos que no conoce, así que su
 > esquema también lo declara. El formato de la fecha y la ventana de gracia los
 > valida el gate de la parte 2.
+>
+> **Nota 2026-12-29 (parte 2).** Existen `deprecations.json`, su gate de
+> sincronía y `assert-deprecations.js`. Diferencias con el plan:
+>
+> - Cada entrada lleva además `announced`, una fecha. La ventana de gracia no se
+>   puede medir contra `since`, que es una versión.
+> - La ventana mínima es de 90 días.
+> - La entrada se conserva después de eliminar el componente, para los
+>   consumidores que nunca actualizaron. El gate la acepta solo si la fecha ya
+>   pasó.
+> - Si el chequeo no puede correr, avisa; falla solo con el enforcement activo.
 
 ## Contexto: qué problema busca resolver
 

@@ -140,6 +140,29 @@ stable exclusions; counting them would drown the one signal the number carries.
 
 A non-zero count means part of your tree was not audited. Treat it as such.
 
+## Deprecating a component (maintainers)
+
+1. Set `deprecated` on its entry in `packages/components/src/registry.ts`.
+2. Add the same component to `packages/audit/deprecations.json`:
+
+   ```json
+   {
+     "component": "OldMenu",
+     "since": "1.4.0",
+     "announced": "2027-01-01",
+     "removeIn": "2027-06-30",
+     "replacement": "Menu"
+   }
+   ```
+
+`since`, `removeIn` and `replacement` must match the registry. `removeIn` needs
+at least 90 days after `announced`, the day the deprecation is published. CI
+checks both with `node scripts/assert-deprecations-in-sync.js`, which needs a
+build first.
+
+Keep the entry after removing the component: consumers that never upgraded still
+use it.
+
 ## Local development
 
 ```bash
