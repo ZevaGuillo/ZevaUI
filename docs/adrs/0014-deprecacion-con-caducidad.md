@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Aceptada — implementación en curso |
+| Estado | Aceptada — implementada |
 | Fecha | 2026-08-26 |
 | Autor | Guillermo Zevallos |
 | Decisores | Guillermo Zevallos — enforcement opt-in (2026-12-29) |
@@ -27,6 +27,15 @@
 >   consumidores que nunca actualizaron. El gate la acepta solo si la fecha ya
 >   pasó.
 > - Si el chequeo no puede correr, avisa; falla solo con el enforcement activo.
+>
+> **Nota 2026-12-30 (parte 3).** El workflow acepta `enforce-deprecations`,
+> `false` por defecto. El paso va último, para que un fallo no le cueste al
+> consumidor ni el artefacto ni el envío al registro. Si `ds-ref` apunta a una
+> revisión anterior al chequeo, el paso no hace nada, o falla con un mensaje
+> claro cuando el enforcement está activo. `apps/theme-editor` lo activa en
+> nuestro propio CI.
+>
+> El tag `v1` no se movió: quien usa `@v1` no recibe este paso todavía.
 
 ## Contexto: qué problema busca resolver
 

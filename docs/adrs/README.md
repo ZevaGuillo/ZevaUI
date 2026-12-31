@@ -16,7 +16,7 @@ ADRs 0001–0011 and 0021 are accepted and implemented. ADR-0022 is accepted and
 its implementation is in flight: this record and its attribution landed first,
 and the token and component changes it decides land in the slices that follow.
 ADR-0018 is accepted with its V0 implemented, and ADR-0020 is accepted and implemented. ADR-0017 is accepted and implemented,
-except for its optional registry submission and deploy. ADR-0015 is accepted and implemented. ADR-0014 is accepted and its implementation is in progress.
+except for its optional registry submission and deploy. ADR-0015 is accepted and implemented. ADR-0014 is accepted and implemented; the `v1` tag does not carry it yet.
 ADRs 0012, 0013, 0016 and 0019 are **proposals**: each was analyzed against
 the real codebase (read-only) and recorded, but none is scheduled —
 implementing one requires its own acceptance.
@@ -76,7 +76,7 @@ Proposes turning the passive adoption registry into an input to the release deci
 Proposes replacing prose migration guides with an executable `npx @zevaui/migrate` package built on ts-morph, defended by a CI gate that typechecks the consumer fixture *before* migrating (without the pre-gate, "the codemod left it compiling" is unfalsifiable), applies the codemod, typechecks again, and asserts the diff against a committed expected-migrated fixture — typecheck alone is a weak oracle a code-deleting codemod would also satisfy. The harness is built now; the package ships only with the first real breaking release.
 
 ### ADR-0014 — Deprecation with an expiry date
-**File**: [`0014-deprecacion-con-caducidad.md`](./0014-deprecacion-con-caducidad.md) · **Status**: Accepted (in progress)
+**File**: [`0014-deprecacion-con-caducidad.md`](./0014-deprecacion-con-caducidad.md) · **Status**: Accepted
 Proposes adding `removeIn` to the deprecation shape and letting the reusable workflow fail a consumer's CI for using something scheduled for removal — warning before the date, error after. The central finding: the policy cannot come from the built manifest (the workflow checks the design system out without building it), so policy lives in a committed `deprecations.json` kept in sync by its own gate. `removeIn` is a calendar date, not a semver version — comparable without a parser, and it bites even if the consumer never upgrades. Enforcement is opt-in, because mandatory enforcement would need a `v2` tag and would contradict the project's own thesis.
 
 ### ADR-0015 — CSS token audit

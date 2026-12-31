@@ -30,6 +30,7 @@ summary. No install step, no token, no network call, no inputs to decide.
 | `app` | no | the caller's `github.repository` | The identity the report is labelled with. |
 | `working-directory` | no | `.` | Subdirectory of your checkout to scan. |
 | `ds-ref` | no | `main` | The design-system revision whose scanner runs. |
+| `enforce-deprecations` | no | `false` | Fail the job when you use a component whose removal date has passed. |
 
 ### When to pin `ds-ref`
 
@@ -46,6 +47,30 @@ Without a pin, a change to the scanner's ceiling — the day barrel re-exports
 start being detected, say — grows your `components[]` without you touching a
 line, and nothing in the report distinguishes that from you adopting new
 components. The trade is recorded in ADR-0009 D3.
+
+### Deprecated components
+
+The job warns about each deprecated component your app uses, with its removal
+date and its replacement. It does not fail because of them unless you ask:
+
+```yaml
+    uses: ZevaGuillo/ZevaUI/.github/workflows/audit-ds-usage.yml@<full commit SHA>
+    with:
+      enforce-deprecations: true
+      ds-ref: <the same SHA>
+```
+
+Use a commit here, not `@v1`: that tag does not have this input yet, and GitHub
+rejects a workflow call with an input it does not know.
+
+It then fails from the removal date on, even if you changed nothing that day.
+
+Pin `ds-ref` to a commit when you turn this on. On `main`, a deprecation we
+publish reaches your CI without a change of yours. A pin also freezes the list,
+so you only hear about new deprecations when you move it.
+
+A green run does not prove your app is clean: the scanner misses some imports,
+listed under [What it detects, and what it does not](#what-it-detects-and-what-it-does-not).
 
 ### Monorepo consumers
 
