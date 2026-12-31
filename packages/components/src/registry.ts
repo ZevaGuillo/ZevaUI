@@ -101,6 +101,11 @@ export type ComponentRegistryEntry = {
    */
   readonly deprecated?: {
     readonly since: string;
+    /**
+     * Day the component may be removed, as `YYYY-MM-DD`. A date, not a version (ADR-0014 P1): a
+     * consumer's version can be a range, and the deadline must reach one that never upgrades.
+     */
+    readonly removeIn?: string;
     readonly replacement?: string;
     readonly note?: string;
   };

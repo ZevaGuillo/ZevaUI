@@ -16,6 +16,7 @@ export const componentSchema = z.object({
   deprecated: z
     .object({
       since: z.string(),
+      removeIn: z.string().optional(),
       replacement: z.string().optional(),
       note: z.string().optional(),
     })
